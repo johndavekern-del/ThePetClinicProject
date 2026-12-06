@@ -40,7 +40,9 @@ spec:
     - name: petclinic.capacity
       rules:
         - alert: PetClinicPvcNearlyFull
-          expr: (kubelet_volume_stats_used_bytes{namespace=~"petclinic|monitoring"} / kubelet_volume_stats_capacity_bytes{namespace=~"petclinic|monitoring"}) > 0.85
+          expr: >-
+            (kubelet_volume_stats_used_bytes{namespace=~"petclinic|monitoring"} /
+            kubelet_volume_stats_capacity_bytes{namespace=~"petclinic|monitoring"}) > 0.85
           for: 15m
           labels:
             severity: warning

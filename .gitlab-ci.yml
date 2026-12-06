@@ -394,7 +394,11 @@ apply:ops:
     - mkdir -p "$HOME/.ssh"
     - chmod 700 "$HOME/.ssh"
     - |
-      if [ -f "${ANSIBLE_SSH_PRIVATE_KEY:-}" ]; then cp "$ANSIBLE_SSH_PRIVATE_KEY" "$HOME/.ssh/id_ed25519"; else printf '%s\n' "$ANSIBLE_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"; fi
+      if [ -f "${ANSIBLE_SSH_PRIVATE_KEY:-}" ]; then
+        cp "$ANSIBLE_SSH_PRIVATE_KEY" "$HOME/.ssh/id_ed25519"
+      else
+        printf '%s\n' "$ANSIBLE_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+      fi
     - chmod 600 "$HOME/.ssh/id_ed25519"
 
 bootstrap:dev:
@@ -578,5 +582,3 @@ docs:build:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-
-<!-- APPEND -->

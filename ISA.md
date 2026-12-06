@@ -4,7 +4,7 @@ task: "Build the PetClinic Proxmox k3s delivery platform"
 slug: 20261202-111251_pet-clinic-v1-platform
 project: Pet Clinic V1
 phase: climbing
-progress: 0/69
+progress: 7/69
 started: 2026-12-02T11:12:51+01:00
 updated: 2026-12-06T00:00:00+01:00
 principal_stated_goal: "plan me the project in a step by step guide to finish the work. The expectations likes everything automated with a proxmox ve and ansible playbooks to showcase the buildup on a vps server the proxmox and deploy the servers needed for this project on a other VPS running ubuntu and tell me exactly when and of what i should take screenshots to demonstrate my work ... the showcase is the most important part"
@@ -225,13 +225,13 @@ Why: The code scaffold is not the same result as the operating platform, so live
 
 Why: The principal's approved showcase adds one Ubuntu VPS and makes the evidence pack a first-class deliverable, not an afterthought.
 
-- [ ] ISC-63: An Ubuntu controller role installs pinned Terraform, kubectl, Helm, Kustomize, Kubeseal, Ansible, Docker, and GitLab Runner automation.
-- [ ] ISC-64: A Proxmox preparation role verifies virtualization, creates the three pools and least-privilege Terraform identity, and builds the cloud-init template.
-- [ ] ISC-65: A WireGuard playbook creates a site-to-site private path between the controller and Proxmox without exposing private services on the public internet.
-- [ ] ISC-66: An HAProxy edge forwards HTTP by hostname and HTTPS by SNI to the correct web VM without terminating Kubernetes TLS.
-- [ ] ISC-67: Backup jobs copy encrypted restic snapshots to an off-site rest-server on the Ubuntu VPS with separate credentials.
-- [ ] ISC-68: Redacted evidence capture and an exact screenshot register cover each live demonstration checkpoint.
-- [ ] ISC-69: CI jobs are routed to `infra` and `docker` runners, and bootstrap stages precede deployment.
+- [x] ISC-63: An Ubuntu controller role installs pinned Terraform, kubectl, Helm, Kustomize, Kubeseal, Ansible, Docker, and GitLab Runner automation.
+- [x] ISC-64: A Proxmox preparation role verifies virtualization, creates the three pools and least-privilege Terraform identity, and builds the cloud-init template.
+- [x] ISC-65: A WireGuard playbook creates a site-to-site private path between the controller and Proxmox without exposing private services on the public internet.
+- [x] ISC-66: An HAProxy edge forwards HTTP by hostname and HTTPS by SNI to the correct web VM without terminating Kubernetes TLS.
+- [x] ISC-67: Backup jobs copy encrypted restic snapshots to an off-site rest-server on the Ubuntu VPS with separate credentials.
+- [x] ISC-68: Redacted evidence capture and an exact screenshot register cover each live demonstration checkpoint.
+- [x] ISC-69: CI jobs are routed to `infra` and `docker` runners, and bootstrap stages precede deployment.
 
 ## Test Strategy
 
@@ -345,6 +345,12 @@ teardown: bash scripts/local-down.sh
 - 2026-12-06: The first environment bootstrap is intentionally explicit. Repeatable delivery is automated after cluster bootstrap, while secret enrollment and production approval remain human gates.
 
 ## Verification
+
+- 2026-12-06: `bash scripts/validate.sh` — PASS static repository validation.
+- 2026-12-06: `bash scripts/check-isc.sh ISC-63` through `ISC-69` — all seven new criteria PASS.
+- 2026-12-06: Terraform `fmt -check -recursive` — exit 0; `init -backend=false` and `validate` — exit 0 for ops, dev, and prod.
+- 2026-12-06: Docker `python:3.12-slim` validation — Ansible syntax checks PASS; ansible-lint PASS on 51 files; yamllint exit 0 with document-start warnings only.
+- 2026-12-06: Fixed pre-existing `cacheable` placement in the k3s server role and invalid HTML marker in `.gitlab-ci.yml`.
 
 ## Remaining Work
 

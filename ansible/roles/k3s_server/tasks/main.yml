@@ -44,5 +44,5 @@
 - name: Share the cluster token with the agent play
   ansible.builtin.set_fact:
     pet_clinic_k3s_cluster_token: "{{ pet_clinic_k3s_token.content | b64decode | trim }}"
+    cacheable: true
   no_log: true
-  cacheable: true
