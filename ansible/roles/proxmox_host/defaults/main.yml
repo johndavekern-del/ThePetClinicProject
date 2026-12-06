@@ -1,0 +1,40 @@
+---
+pet_clinic_pve_node: pve
+pet_clinic_pve_template_vm_id: 9000
+pet_clinic_pve_template_name: petclinic-ubuntu-2404-template
+pet_clinic_pve_datastore: local-lvm
+pet_clinic_pve_bridge: vmbr0
+pet_clinic_pve_uplink_interface: vmbr0
+pet_clinic_pve_template_image_url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+pet_clinic_pve_template_image_path: /var/lib/vz/template/iso/petclinic-noble-cloudimg-amd64.img
+pet_clinic_pve_template_cores: 2
+pet_clinic_pve_template_memory_mb: 2048
+pet_clinic_pve_pools:
+  - petclinic-ops
+  - petclinic-dev
+  - petclinic-prod
+pet_clinic_pve_terraform_user: terraform-prov@pve
+pet_clinic_pve_terraform_role: PetClinicTerraform
+pet_clinic_pve_terraform_privileges:
+  - Datastore.AllocateSpace
+  - Datastore.Audit
+  - Pool.Audit
+  - VM.Allocate
+  - VM.Audit
+  - VM.Clone
+  - VM.Config.CPU
+  - VM.Config.Cloudinit
+  - VM.Config.Disk
+  - VM.Config.HWType
+  - VM.Config.Memory
+  - VM.Config.Network
+  - VM.Config.Options
+  - VM.PowerMgmt
+pet_clinic_pve_manage_private_network: false
+pet_clinic_pve_management_gateway: 10.10.0.1/24
+pet_clinic_pve_development_gateway: 10.20.10.1/24
+pet_clinic_pve_production_gateway: 10.30.10.1/24
+pet_clinic_pve_management_network: 10.10.0.0/24
+pet_clinic_pve_development_network: 10.20.10.0/24
+pet_clinic_pve_production_network: 10.30.10.0/24
+pet_clinic_pve_wireguard_network: 10.77.0.0/24

@@ -1,0 +1,28 @@
+concurrent = 2
+check_interval = 0
+shutdown_timeout = 0
+log_level = "info"
+
+[session_server]
+  session_timeout = 1800
+
+[[runners]]
+  name = "petclinic-docker"
+  url = "https://gitlab.example.com/"
+  token = ""
+  executor = "docker"
+  cache_dir = "/cache"
+  [runners.cache]
+    Type = "local"
+    Path = "/cache"
+    Shared = true
+  [runners.docker]
+    tls_verify = false
+    image = "docker:27.3.1"
+    privileged = true
+    disable_entrypoint_overwrite = false
+    oom_kill_disable = false
+    disable_cache = false
+    volumes = ["/cache"]
+    shm_size = 0
+    network_mtu = 0

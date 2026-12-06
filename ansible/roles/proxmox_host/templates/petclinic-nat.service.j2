@@ -1,0 +1,29 @@
+[Unit]
+Description=Pet Clinic private network NAT and isolation
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash -c '\
+  set -euo pipefail; \
+  for net in {{ pet_clinic_pve_management_network }} {{ pet_clinic_pve_development_network }} {{ pet_clinic_pve_production_network }}; do \
+    iptables -t nat -C POSTROUTING -s "$$net" -o {{ pet_clinic_pve_uplink_interface }} -j MASQUERADE 2>/dev/null || \
+      iptables -t nat -A POSTROUTING -s "$$net" -o {{ pet_clinic_pve_uplink_interface }} -j MASQUERADE; \
+    iptables -C FORWARD -s "$$net" -o {{ pet_clinic_pve_uplink_interface }} -j ACCEPT 2>/dev/null || \
+      iptables -A FORWARD -s "$$net" -o {{ pet_clinic_pve_uplink_interface }} -j ACCEPT; \
+  done; \
+  for net in {{ pet_clinic_pve_management_network }} {{ pet_clinic_pve_development_network }} {{ pet_clinic_pve_production_network }}; do \
+    iptables -C FORWARD -s {{ pet_clinic_pve_wireguard_network }} -d "$$net" -j ACCEPT 2>/dev/null || \
+      iptables -A FORWARD -s {{ pet_clinic_pve_wireguard_network }} -d "$$net" -j ACCEPT; \
+    iptables -C FORWARD -s "$$net" -d {{ pet_clinic_pve_wireguard_network }} -j ACCEPT 2>/dev/null || \
+      iptables -A FORWARD -s "$$net" -d {{ pet_clinic_pve_wireguard_network }} -j ACCEPT; \
+  done; \
+  iptables -C FORWARD -s {{ pet_clinic_pve_development_network }} -d {{ pet_clinic_pve_production_network }} -j DROP 2>/dev/null || \
+    iptables -A FORWARD -s {{ pet_clinic_pve_development_network }} -d {{ pet_clinic_pve_production_network }} -j DROP; \
+  iptables -C FORWARD -s {{ pet_clinic_pve_production_network }} -d {{ pet_clinic_pve_development_network }} -j DROP 2>/dev/null || \
+    iptables -A FORWARD -s {{ pet_clinic_pve_production_network }} -d {{ pet_clinic_pve_development_network }} -j DROP'
+
+[Install]
+WantedBy=multi-user.target

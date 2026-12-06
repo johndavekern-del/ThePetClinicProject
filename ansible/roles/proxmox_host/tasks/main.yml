@@ -1,0 +1,160 @@
+---
+- name: Require a Proxmox node with hardware virtualisation
+  ansible.builtin.assert:
+    that:
+      - ansible_virtualization_type != 'docker'
+    fail_msg: "Proxmox must run on a KVM-capable host or a provider-supported nested-virtualisation plan."
+    quiet: true
+
+- name: Install Proxmox automation helpers
+  ansible.builtin.apt:
+    name:
+      - jq
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check the Proxmox command-line tools
+  ansible.builtin.command:
+    cmd: "{{ item }} --version"
+  loop:
+    - qm
+    - pvesh
+    - pveum
+  changed_when: false
+
+- name: Verify KVM support
+  ansible.builtin.command:
+    cmd: test -c /dev/kvm
+  changed_when: false
+
+- name: Verify the Proxmox VLAN-aware bridge
+  ansible.builtin.shell:
+    cmd: >-
+      set -euo pipefail
+      grep -Rqs 'bridge-vlan-aware[[:space:]]*yes' /etc/network/interfaces /etc/network/interfaces.d
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Read the current Proxmox pools
+  ansible.builtin.command:
+    cmd: pvesh get /pools --output-format json
+  register: pet_clinic_pve_pools_result
+  changed_when: false
+
+- name: Create missing Proxmox resource pools
+  ansible.builtin.command:
+    cmd: pvesh create /pools --poolid {{ item }}
+  loop: "{{ pet_clinic_pve_pools }}"
+  when: item not in (pet_clinic_pve_pools_result.stdout | from_json | map(attribute='poolid') | list)
+
+- name: Ensure the least-privilege Terraform role exists
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      if pvesh get /access/roles/{{ pet_clinic_pve_terraform_role }} >/dev/null 2>&1; then
+        pveum role modify {{ pet_clinic_pve_terraform_role }} \
+          --privs "{{ pet_clinic_pve_terraform_privileges | join(',') }}"
+      else
+        pveum role add {{ pet_clinic_pve_terraform_role }} \
+          --privs "{{ pet_clinic_pve_terraform_privileges | join(',') }}"
+      fi
+    executable: /bin/bash
+  changed_when: true
+
+- name: Ensure the Terraform API user exists
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      if ! pveum user list --output-format json | jq -e \
+        '.[] | select(.userid == "{{ pet_clinic_pve_terraform_user }}")' >/dev/null; then
+        pveum user add {{ pet_clinic_pve_terraform_user }} --comment "Pet Clinic Terraform automation"
+      fi
+    executable: /bin/bash
+  changed_when: true
+
+- name: Grant the Terraform user access to the Pet Clinic pools
+  ansible.builtin.command:
+    cmd: >-
+      pveum acl modify /pool/{{ item }} --users {{ pet_clinic_pve_terraform_user }}
+      --roles {{ pet_clinic_pve_terraform_role }}
+  loop: "{{ pet_clinic_pve_pools }}"
+  changed_when: true
+
+- name: Inspect the cloud-init template state
+  ansible.builtin.command:
+    cmd: qm status {{ pet_clinic_pve_template_vm_id }}
+  register: pet_clinic_pve_template_status
+  changed_when: false
+  failed_when: false
+
+- name: Create the image directory
+  ansible.builtin.file:
+    path: "{{ pet_clinic_pve_template_image_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: pet_clinic_pve_template_status.rc != 0
+
+- name: Download the Ubuntu cloud image
+  ansible.builtin.get_url:
+    url: "{{ pet_clinic_pve_template_image_url }}"
+    dest: "{{ pet_clinic_pve_template_image_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: pet_clinic_pve_template_status.rc != 0
+
+- name: Create the cloud-init template
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      qm create {{ pet_clinic_pve_template_vm_id }} \
+        --name {{ pet_clinic_pve_template_name }} \
+        --description "Ubuntu 24.04 cloud-init template managed by Ansible for Pet Clinic" \
+        --memory {{ pet_clinic_pve_template_memory_mb }} \
+        --cores {{ pet_clinic_pve_template_cores }} \
+        --cpu host \
+        --ostype l26 \
+        --net0 virtio,bridge={{ pet_clinic_pve_bridge }} \
+        --scsihw virtio-scsi-single \
+        --agent enabled=1 \
+        --serial0 socket \
+        --vga serial0 \
+        --tags petclinic,template
+      qm importdisk {{ pet_clinic_pve_template_vm_id }} \
+        {{ pet_clinic_pve_template_image_path }} {{ pet_clinic_pve_datastore }}
+      disk="$(qm config {{ pet_clinic_pve_template_vm_id }} | awk '/^unused0:/ {print $2}')"
+      test -n "${disk}"
+      qm set {{ pet_clinic_pve_template_vm_id }} \
+        --scsi0 "${disk}" \
+        --ide2 {{ pet_clinic_pve_datastore }}:cloudinit \
+        --boot order=scsi0 \
+        --ipconfig0 ip=dhcp \
+        --ciupgrade 0
+      qm template {{ pet_clinic_pve_template_vm_id }}
+    executable: /bin/bash
+  when: pet_clinic_pve_template_status.rc != 0
+
+- name: Grant Terraform access to the approved template, datastore, and node
+  ansible.builtin.command:
+    cmd: >-
+      pveum acl modify {{ item.path }} --users {{ pet_clinic_pve_terraform_user }}
+      --roles {{ item.role }}
+  loop:
+    - { path: "/vms/{{ pet_clinic_pve_template_vm_id }}", role: "{{ pet_clinic_pve_terraform_role }}" }
+    - { path: "/storage/{{ pet_clinic_pve_datastore }}", role: PVEDatastoreUser }
+    - { path: "/nodes/{{ pet_clinic_pve_node }}", role: PVEAudit }
+  changed_when: true
+
+- name: Report the Terraform API token creation step
+  ansible.builtin.debug:
+    msg:
+      - "Create the API token once, store the secret in GitLab as TF_VAR_proxmox_api_token, and never commit it:"
+      - "pveum user token add {{ pet_clinic_pve_terraform_user }} terraform --privsep 0"
+
+- name: Configure optional private VLAN routing and NAT
+  ansible.builtin.include_tasks: private-network.yml
+  when: pet_clinic_pve_manage_private_network | bool

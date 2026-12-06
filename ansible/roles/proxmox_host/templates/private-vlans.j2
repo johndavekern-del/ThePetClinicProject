@@ -1,0 +1,10 @@
+{% for vlan in [
+  {'id': 10, 'address': pet_clinic_pve_management_gateway},
+  {'id': 20, 'address': pet_clinic_pve_development_gateway},
+  {'id': 30, 'address': pet_clinic_pve_production_gateway}
+] %}
+auto {{ pet_clinic_pve_bridge }}.{{ vlan.id }}
+iface {{ pet_clinic_pve_bridge }}.{{ vlan.id }} inet static
+    address {{ vlan.address }}
+    vlan-raw-device {{ pet_clinic_pve_bridge }}
+{% endfor %}

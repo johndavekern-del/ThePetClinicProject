@@ -1,0 +1,165 @@
+@page {
+  size: A4;
+  margin: 17mm 15mm 18mm;
+}
+
+html {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  color: #172033;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.5;
+  max-width: none;
+  margin: 0;
+}
+
+header#title-block-header {
+  border-bottom: 5px solid #1d4ed8;
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+}
+
+header#title-block-header h1.title {
+  color: #0f172a;
+  font-size: 30pt;
+  margin-bottom: 4px;
+}
+
+header#title-block-header p.subtitle {
+  color: #1d4ed8;
+  font-size: 16pt;
+  font-weight: 600;
+  margin-top: 0;
+}
+
+h1, h2, h3, h4 {
+  color: #0f172a;
+  line-height: 1.22;
+  page-break-after: avoid;
+}
+
+h1 {
+  font-size: 19pt;
+  border-bottom: 2px solid #bfd0f2;
+  padding-bottom: 5px;
+  margin-top: 24px;
+}
+
+h2 {
+  font-size: 13pt;
+  color: #1d4ed8;
+  margin-top: 18px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 16px;
+  font-size: 8.8pt;
+}
+
+th,
+td {
+  border: 1px solid #c9d4e7;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #eaf1ff;
+  color: #0f172a;
+}
+
+tr:nth-child(even) td {
+  background: #f8faff;
+}
+
+code {
+  background: #eef2f8;
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 8.8pt;
+}
+
+pre {
+  background: #f4f7fc;
+  border-left: 4px solid #1d4ed8;
+  padding: 10px 12px;
+  margin: 10px 0 14px;
+  white-space: pre-wrap;
+  page-break-inside: avoid;
+}
+
+pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 8.5pt;
+}
+
+ul,
+ol {
+  margin-top: 6px;
+  margin-bottom: 12px;
+}
+
+li {
+  margin: 3px 0;
+}
+
+blockquote {
+  color: #44546a;
+  border-left: 4px solid #b9c8e6;
+  margin-left: 0;
+  padding-left: 14px;
+}
+
+nav#TOC {
+  background: #f4f7fc;
+  border: 1px solid #d7e0ef;
+  padding: 12px 18px;
+  margin: 14px 0 22px;
+  page-break-after: always;
+}
+
+nav#TOC::before {
+  content: "Contents";
+  display: block;
+  color: #0f172a;
+  font-size: 16pt;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+nav#TOC ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+nav#TOC ul ul {
+  padding-left: 18px;
+}
+
+nav#TOC a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+a {
+  color: #1d4ed8;
+}
+
+img,
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.checkpoint {
+  page-break-inside: avoid;
+}

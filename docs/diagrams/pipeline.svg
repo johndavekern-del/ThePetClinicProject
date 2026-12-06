@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="560" viewBox="0 0 1400 560" role="img" aria-labelledby="title desc">
+  <title id="title">Pet Clinic CI/CD pipeline</title>
+  <desc id="desc">Feature branches validate and test. Dev branch builds and scans immutable images, deploys development automatically, then verifies. Main requires approval for production.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#31538f"/></marker>
+    <style>
+      .title{font:700 28px Segoe UI,Arial,sans-serif;fill:#10213f}.sub{font:14px Segoe UI,Arial,sans-serif;fill:#53627a}.h{font:700 16px Segoe UI,Arial,sans-serif;fill:#172b4d}.t{font:12px Segoe UI,Arial,sans-serif;fill:#44546a}
+      .box{stroke:#31538f;stroke-width:2;rx:12}.blue{fill:#e4efff}.green{fill:#e7f7ed}.amber{fill:#fff4d9}.red{fill:#ffe8e7}.grey{fill:#f2f5f9}.purple{fill:#f0e8ff}
+      .line{stroke:#31538f;stroke-width:2;fill:none;marker-end:url(#arrow)}.lane{font:700 15px Segoe UI,Arial,sans-serif;fill:#31538f}
+    </style>
+  </defs>
+  <rect width="1400" height="560" fill="#f7faff"/>
+  <text x="42" y="48" class="title">Pet Clinic — delivery pipeline</text>
+  <text x="42" y="74" class="sub">Tests and scans gate the image; development is automatic; production is protected</text>
+
+  <text x="60" y="130" class="lane">FEATURE BRANCH</text>
+  <rect x="56" y="150" width="150" height="82" class="box blue"/><text x="79" y="181" class="h">Validate</text><text x="79" y="204" class="t">format · schema · lint</text>
+  <rect x="240" y="150" width="160" height="82" class="box blue"/><text x="265" y="181" class="h">Test</text><text x="265" y="204" class="t">unit + PostgreSQL</text>
+  <rect x="436" y="150" width="170" height="82" class="box grey"/><text x="461" y="181" class="h">No deploy</text><text x="461" y="204" class="t">merge request gate</text>
+  <path d="M206 191 H236" class="line"/><path d="M400 191 H432" class="line"/>
+
+  <text x="60" y="282" class="lane">DEV BRANCH</text>
+  <rect x="56" y="302" width="140" height="86" class="box green"/><text x="82" y="333" class="h">Build</text><text x="82" y="356" class="t">commit-SHA tags</text>
+  <rect x="230" y="302" width="150" height="86" class="box amber"/><text x="252" y="333" class="h">Security</text><text x="252" y="356" class="t">Trivy · OWASP</text>
+  <rect x="414" y="302" width="165" height="86" class="box blue"/><text x="438" y="333" class="h">Deploy dev</text><text x="438" y="356" class="t">Kustomize + kubectl</text>
+  <rect x="613" y="302" width="165" height="86" class="box green"/><text x="637" y="333" class="h">Verify dev</text><text x="637" y="356" class="t">nodes · rollout · HTTPS</text>
+  <path d="M196 345 H226" class="line"/><path d="M380 345 H410" class="line"/><path d="M579 345 H609" class="line"/>
+
+  <text x="850" y="282" class="lane">PROTECTED MAIN</text>
+  <rect x="846" y="302" width="150" height="86" class="box purple"/><text x="870" y="333" class="h">Review plan</text><text x="870" y="356" class="t">saved tfplan</text>
+  <rect x="1030" y="302" width="155" height="86" class="box amber"/><text x="1055" y="333" class="h">Approval</text><text x="1055" y="356" class="t">protected environment</text>
+  <rect x="1219" y="302" width="145" height="86" class="box red"/><text x="1244" y="333" class="h">Deploy prod</text><text x="1244" y="356" class="t">exact tested SHA</text>
+  <path d="M778 345 H842" class="line"/><path d="M996 345 H1026" class="line"/><path d="M1185 345 H1215" class="line"/>
+
+  <rect x="56" y="444" width="405" height="80" class="box grey"/><text x="80" y="475" class="h">Always gated</text><text x="80" y="499" class="t">kubeconform · kube-linter · Gitleaks · hadolint · Ansible lint</text>
+  <rect x="493" y="444" width="360" height="80" class="box blue"/><text x="517" y="475" class="h">Image identity</text><text x="517" y="499" class="t">registry/app:CI_COMMIT_SHA · no latest deployment</text>
+  <rect x="885" y="444" width="479" height="80" class="box green"/><text x="909" y="475" class="h">Evidence archived</text><text x="909" y="499" class="t">tests · scans · plans · rollout status · documentation PDF/HTML</text>
+</svg>

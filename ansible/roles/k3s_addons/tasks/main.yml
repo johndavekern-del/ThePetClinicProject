@@ -1,0 +1,114 @@
+---
+- name: Check whether Helm is installed
+  ansible.builtin.command:
+    cmd: helm version --short
+  register: pet_clinic_helm_check
+  changed_when: false
+  failed_when: false
+
+- name: Download Helm when absent
+  ansible.builtin.get_url:
+    url: "https://get.helm.sh/helm-v3.17.1-linux-amd64.tar.gz"
+    dest: /tmp/helm-v3.17.1-linux-amd64.tar.gz
+    owner: root
+    group: root
+    mode: "0644"
+  when: pet_clinic_helm_check.rc != 0
+
+- name: Install Helm when absent
+  ansible.builtin.unarchive:
+    src: /tmp/helm-v3.17.1-linux-amd64.tar.gz
+    dest: /tmp
+    remote_src: true
+  when: pet_clinic_helm_check.rc != 0
+
+- name: Place the Helm binary
+  ansible.builtin.copy:
+    src: /tmp/linux-amd64/helm
+    dest: /usr/local/bin/helm
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+  when: pet_clinic_helm_check.rc != 0
+
+- name: Add Helm repositories
+
+  kubernetes.core.helm_repository:
+    name: "{{ item.name }}"
+    repo_url: "{{ item.url }}"
+  loop:
+    - { name: ingress-nginx, url: https://kubernetes.github.io/ingress-nginx }
+    - { name: jetstack, url: https://charts.jetstack.io }
+    - { name: prometheus-community, url: https://prometheus-community.github.io/helm-charts }
+
+- name: Update Helm repositories
+  ansible.builtin.command:
+    cmd: helm repo update
+  changed_when: false
+
+- name: Install or upgrade ingress-nginx on the web node
+  kubernetes.core.helm:
+    name: ingress-nginx
+    chart_ref: ingress-nginx/ingress-nginx
+    chart_version: "{{ pet_clinic_ingress_nginx_chart_version }}"
+    release_namespace: ingress-nginx
+    create_namespace: true
+    kubeconfig: "{{ pet_clinic_kubeconfig }}"
+    values_files:
+      - "{{ role_path }}/files/ingress-nginx-values.yml"
+
+- name: Install or upgrade cert-manager
+  kubernetes.core.helm:
+    name: cert-manager
+    chart_ref: jetstack/cert-manager
+    chart_version: "{{ pet_clinic_cert_manager_chart_version }}"
+    release_namespace: cert-manager
+    create_namespace: true
+    kubeconfig: "{{ pet_clinic_kubeconfig }}"
+    values:
+      crds:
+        enabled: true
+      global:
+        leaderElection:
+          namespace: cert-manager
+
+- name: Install Sealed Secrets controller
+  ansible.builtin.command:
+    cmd: >-
+      kubectl --kubeconfig {{ pet_clinic_kubeconfig }} apply -f
+      https://github.com/bitnami-labs/sealed-secrets/releases/download/{{ pet_clinic_sealed_secrets_version }}/controller.yaml
+  register: sealed_secret_apply
+  changed_when: "'unchanged' not in sealed_secret_apply.stdout"
+
+- name: Render environment ClusterIssuers
+  ansible.builtin.template:
+    src: cluster-issuers.yml.j2
+    dest: /tmp/petclinic-cluster-issuers.yml
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Apply environment ClusterIssuers
+  ansible.builtin.command:
+    cmd: kubectl --kubeconfig {{ pet_clinic_kubeconfig }} apply -f /tmp/petclinic-cluster-issuers.yml
+  changed_when: true
+
+- name: Wait for ingress, certificate, and sealed-secret controllers
+  ansible.builtin.command:
+    cmd: >-
+      kubectl --kubeconfig {{ pet_clinic_kubeconfig }} --namespace {{ item.namespace }}
+      rollout status deployment/{{ item.deployment }} --timeout=300s
+  loop:
+    - { namespace: ingress-nginx, deployment: ingress-nginx-controller }
+    - { namespace: cert-manager, deployment: cert-manager }
+    - { namespace: cert-manager, deployment: cert-manager-webhook }
+    - { namespace: kube-system, deployment: sealed-secrets-controller }
+  changed_when: false
+
+- name: Apply the monitoring namespace and Pushgateway
+  ansible.builtin.command:
+    cmd: kubectl --kubeconfig {{ pet_clinic_kubeconfig }} apply -f {{ item }}
+  loop:
+    - "{{ playbook_dir }}/../../k8s/monitoring/pushgateway.yml"
+  changed_when: true

@@ -1,0 +1,24 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "graphTooltip": 0,
+  "panels": [
+    {"id": 1, "title": "Application availability", "type": "stat", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"h": 6, "w": 6, "x": 0, "y": 0}, "targets": [{"expr": "up{job=\"petclinic-app\"}", "refId": "A"}]},
+    {"id": 2, "title": "Request rate", "type": "timeseries", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"h": 6, "w": 6, "x": 6, "y": 0}, "targets": [{"expr": "sum(rate(http_server_requests_seconds_count[5m]))", "refId": "A"}]},
+    {"id": 3, "title": "JVM heap used", "type": "timeseries", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"h": 6, "w": 6, "x": 12, "y": 0}, "targets": [{"expr": "sum(jvm_memory_used_bytes{area=\"heap\"})", "refId": "A"}]},
+    {"id": 4, "title": "Pod restarts", "type": "stat", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"h": 6, "w": 6, "x": 18, "y": 0}, "targets": [{"expr": "sum(kube_pod_container_status_restarts_total{namespace=\"petclinic\"})", "refId": "A"}]},
+    {"id": 5, "title": "PostgreSQL availability", "type": "stat", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"h": 6, "w": 6, "x": 0, "y": 6}, "targets": [{"expr": "up{job=\"petclinic-postgres\"}", "refId": "A"}]},
+    {"id": 6, "title": "PostgreSQL connections", "type": "timeseries", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"h": 6, "w": 6, "x": 6, "y": 6}, "targets": [{"expr": "pg_stat_database_numbackends{datname=\"petclinic\"}", "refId": "A"}]},
+    {"id": 7, "title": "PVC usage", "type": "timeseries", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"h": 6, "w": 6, "x": 12, "y": 6}, "targets": [{"expr": "kubelet_volume_stats_used_bytes{namespace=~\"petclinic|monitoring\"} / kubelet_volume_stats_capacity_bytes{namespace=~\"petclinic|monitoring\"}", "refId": "A"}]},
+    {"id": 8, "title": "Backup and restore freshness", "type": "stat", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"h": 6, "w": 6, "x": 18, "y": 6}, "targets": [{"expr": "time() - petclinic_backup_last_success_timestamp_seconds", "refId": "A"}, {"expr": "time() - petclinic_restore_last_success_timestamp_seconds", "refId": "B"}]}
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["petclinic", "platform"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timezone": "browser",
+  "title": "Pet Clinic Overview",
+  "uid": "petclinic-overview",
+  "version": 1
+}

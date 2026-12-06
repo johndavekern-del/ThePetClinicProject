@@ -1,0 +1,11 @@
+---
+pet_clinic_kube_prometheus_chart_version: 69.5.0
+pet_clinic_kubeconfig: /etc/rancher/k3s/k3s.yaml
+pet_clinic_domain: dev.petclinic.example.com
+pet_clinic_grafana_domain: grafana.dev.petclinic.example.com
+pet_clinic_tls_issuer: letsencrypt-staging
+pet_clinic_admin_cidr: 192.0.2.0/24
+pet_clinic_alert_webhook_url: ""
+pet_clinic_grafana_storage: 10Gi
+pet_clinic_prometheus_storage: 10Gi
+pet_clinic_alertmanager_storage: 2Gi

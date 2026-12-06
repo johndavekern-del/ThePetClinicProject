@@ -1,0 +1,51 @@
+global
+    log /dev/log local0
+    maxconn 2048
+    daemon
+
+defaults
+    log global
+    mode http
+    option httplog
+    option dontlognull
+    timeout connect {{ pet_clinic_edge_connect_timeout }}
+    timeout client {{ pet_clinic_edge_client_timeout }}
+    timeout server {{ pet_clinic_edge_server_timeout }}
+
+frontend petclinic_http
+    bind {{ pet_clinic_edge_bind_http }}
+    mode http
+    acl host_dev hdr(host) -i {{ pet_clinic_dev_app_domain }} {{ pet_clinic_dev_grafana_domain }}
+    acl host_prod hdr(host) -i {{ pet_clinic_prod_app_domain }} {{ pet_clinic_prod_grafana_domain }}
+    http-request return status 404 if !host_dev !host_prod
+    use_backend dev_web_http if host_dev
+    use_backend prod_web_http if host_prod
+
+backend dev_web_http
+    mode http
+    server dev-web {{ pet_clinic_dev_web_ip }}:80 check
+
+backend prod_web_http
+    mode http
+    server prod-web {{ pet_clinic_prod_web_ip }}:80 check
+
+frontend petclinic_https
+    bind {{ pet_clinic_edge_bind_https }}
+    mode tcp
+    option tcplog
+    tcp-request inspect-delay 5s
+    acl sni_dev req_ssl_sni -i {{ pet_clinic_dev_app_domain }} {{ pet_clinic_dev_grafana_domain }}
+    acl sni_prod req_ssl_sni -i {{ pet_clinic_prod_app_domain }} {{ pet_clinic_prod_grafana_domain }}
+    tcp-request content accept if sni_dev
+    tcp-request content accept if sni_prod
+    tcp-request content reject
+    use_backend dev_web_https if sni_dev
+    use_backend prod_web_https if sni_prod
+
+backend dev_web_https
+    mode tcp
+    server dev-web {{ pet_clinic_dev_web_ip }}:443 check
+
+backend prod_web_https
+    mode tcp
+    server prod-web {{ pet_clinic_prod_web_ip }}:443 check

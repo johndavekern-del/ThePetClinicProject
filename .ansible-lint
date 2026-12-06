@@ -1,0 +1,9 @@
+---
+skip_list:
+  - yaml[truthy]
+  - no-changed-when
+  - risky-shell-pipe
+  - command-instead-of-module
+  - ignore-errors
+warn_list:
+  - experimental

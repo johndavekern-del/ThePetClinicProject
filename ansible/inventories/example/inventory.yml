@@ -1,0 +1,27 @@
+all:
+  vars:
+    ansible_user: petclinic
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_ssh_common_args: "-o StrictHostKeyChecking=accept-new"
+    pet_clinic_environment: dev
+    k3s_server_url: "https://10.20.10.11:6443"
+    pet_clinic_web_private_ip: 10.20.10.11
+    pet_clinic_database_private_ip: 10.20.10.12
+    pet_clinic_backup_private_ip: 10.20.10.13
+  children:
+    k3s_server:
+      hosts:
+        web:
+          ansible_host: 10.20.10.11
+          workload_label: web
+          vm_role: web
+    k3s_agent:
+      hosts:
+        database:
+          ansible_host: 10.20.10.12
+          workload_label: database
+          vm_role: database
+        backup:
+          ansible_host: 10.20.10.13
+          workload_label: backup
+          vm_role: backup

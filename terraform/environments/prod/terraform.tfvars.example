@@ -1,0 +1,23 @@
+proxmox_endpoint     = "https://pve.example.internal:8006/"
+proxmox_node         = "pve"
+template_vm_id       = 9000
+datastore_id         = "local-lvm"
+pool_id              = "petclinic-prod"
+bridge               = "vmbr0"
+vlan_id              = 30
+ssh_username         = "petclinic"
+ssh_public_keys      = ["ssh-ed25519 AAAA_REPLACE_WITH_YOUR_PUBLIC_KEY"]
+vm_ids = {
+  web      = 301
+  database = 302
+  backup   = 303
+}
+network = {
+  ipv4_prefix_length    = 24
+  ipv4_gateway          = "10.30.10.1"
+  dns_servers           = ["10.30.10.2", "1.1.1.1"]
+  dns_domain            = "petclinic.internal"
+  web_ipv4_address      = "10.30.10.11"
+  database_ipv4_address = "10.30.10.12"
+  backup_ipv4_address   = "10.30.10.13"
+}

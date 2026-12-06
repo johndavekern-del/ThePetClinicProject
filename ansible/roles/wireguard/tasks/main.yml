@@ -1,0 +1,49 @@
+---
+- name: Install WireGuard tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the WireGuard configuration directory
+  ansible.builtin.file:
+    path: /etc/wireguard
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Generate this host's WireGuard private key
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      umask 077
+      if [ ! -s {{ wireguard_private_key_path }} ]; then
+        wg genkey >{{ wireguard_private_key_path }}
+        echo generated
+      fi
+    executable: /bin/bash
+  register: pet_clinic_wireguard_key_generation
+  changed_when: "'generated' in pet_clinic_wireguard_key_generation.stdout"
+  no_log: true
+
+- name: Read this host's WireGuard private key
+  ansible.builtin.slurp:
+    src: "{{ wireguard_private_key_path }}"
+  register: pet_clinic_wireguard_private_key
+  no_log: true
+
+- name: Derive this host's WireGuard public key
+  ansible.builtin.shell:
+    cmd: wg pubkey < {{ wireguard_private_key_path }}
+  register: pet_clinic_wireguard_public_key_result
+  changed_when: false
+
+- name: Publish this host's WireGuard public key to the current play
+  ansible.builtin.set_fact:
+    wireguard_public_key: "{{ pet_clinic_wireguard_public_key_result.stdout | trim }}"
+
+- name: Configure and start WireGuard
+  ansible.builtin.include_tasks: configure.yml
+  when: wireguard_configure | bool

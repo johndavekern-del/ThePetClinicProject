@@ -1,0 +1,22 @@
+# Build context is the repository root.
+.git
+.github
+.gitlab
+.harness
+.terraform
+**/.terraform
+**/*.tfstate
+**/*.tfstate.*
+**/tfplan
+**/*.tfvars
+**/*.pem
+**/*.key
+**/.env
+**/.env.*
+app/target
+app/.gradle
+dist
+docs/**/*.pdf
+docs/**/*.html
+.idea
+.vscode

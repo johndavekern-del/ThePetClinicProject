@@ -1,0 +1,9 @@
+write-kubeconfig-mode: "0600"
+node-label:
+  - "workload=web"
+  - "petclinic-role=control-plane"
+disable:
+  - traefik
+  - servicelb
+tls-san:
+  - "{{ ansible_host }}"

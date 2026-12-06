@@ -1,0 +1,36 @@
+---
+- name: Install HAProxy
+  ansible.builtin.apt:
+    name: haproxy
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Require distinct public application domains
+  ansible.builtin.assert:
+    that:
+      - pet_clinic_dev_app_domain | length > 0
+      - pet_clinic_prod_app_domain | length > 0
+      - pet_clinic_dev_app_domain != pet_clinic_prod_app_domain
+    fail_msg: "Development and production need distinct public domain names."
+    quiet: true
+
+- name: Write the Pet Clinic edge proxy configuration
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart HAProxy
+
+- name: Validate the edge proxy configuration
+  ansible.builtin.command:
+    cmd: haproxy -c -f /etc/haproxy/haproxy.cfg
+  changed_when: false
+
+- name: Enable HAProxy
+  ansible.builtin.systemd:
+    name: haproxy
+    state: started
+    enabled: true

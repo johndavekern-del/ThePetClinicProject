@@ -1,0 +1,11 @@
+---
+- name: Prepare VM101 as the dedicated Docker CI runner
+  hosts: ops_runner
+  become: true
+  gather_facts: true
+  vars:
+    pet_clinic_gitlab_runner_executor: docker
+    pet_clinic_gitlab_runner_name: petclinic-vm101-docker
+    pet_clinic_gitlab_runner_privileged: true
+  roles:
+    - role: gitlab_runner

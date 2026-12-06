@@ -1,0 +1,22 @@
+[Unit]
+Description=Pet Clinic encrypted off-site restic repository
+After=network-online.target wg-quick@wg0.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ pet_clinic_offsite_rest_server_user }}
+Group={{ pet_clinic_offsite_rest_server_user }}
+ExecStart=/usr/local/bin/rest-server --path {{ pet_clinic_offsite_rest_server_path }} \
+  --listen {{ pet_clinic_offsite_rest_server_listen_address }}:{{ pet_clinic_offsite_rest_server_port }} \
+  --htpasswd-file {{ pet_clinic_offsite_rest_server_htpasswd_path }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ pet_clinic_offsite_rest_server_path }}
+
+[Install]
+WantedBy=multi-user.target

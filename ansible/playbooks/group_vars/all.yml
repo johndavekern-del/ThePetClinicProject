@@ -1,0 +1,13 @@
+---
+pet_clinic_timezone: Europe/Berlin
+pet_clinic_domain: dev.petclinic.example.com
+pet_clinic_grafana_domain: grafana.dev.petclinic.example.com
+pet_clinic_letsencrypt_email: operations@example.com
+pet_clinic_admin_cidr: 192.0.2.0/24
+pet_clinic_tls_issuer: letsencrypt-staging
+pet_clinic_alert_webhook_url: ""
+pet_clinic_k3s_version: v1.31.5+k3s1
+pet_clinic_ingress_nginx_chart_version: 4.12.1
+pet_clinic_cert_manager_chart_version: v1.17.1
+pet_clinic_sealed_secrets_version: v2.16.2
+pet_clinic_kube_prometheus_chart_version: 69.5.0

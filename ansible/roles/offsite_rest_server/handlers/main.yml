@@ -1,0 +1,9 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart offsite rest-server
+  ansible.builtin.systemd:
+    name: petclinic-offsite-rest-server
+    state: restarted

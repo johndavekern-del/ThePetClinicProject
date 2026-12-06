@@ -1,0 +1,13 @@
+---
+- name: Prepare the Ubuntu automation controller and public edge
+  hosts: controller
+  become: true
+  gather_facts: true
+  vars:
+    pet_clinic_repo_path: "{{ playbook_dir | dirname | dirname }}"
+    pet_clinic_gitlab_runner_executor: shell
+    pet_clinic_gitlab_runner_privileged: false
+  roles:
+    - role: controller
+    - role: gitlab_runner
+    - role: edge_proxy

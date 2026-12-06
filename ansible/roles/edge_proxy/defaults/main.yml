@@ -1,0 +1,12 @@
+---
+pet_clinic_edge_bind_http: "*:80"
+pet_clinic_edge_bind_https: "*:443"
+pet_clinic_edge_connect_timeout: 10s
+pet_clinic_edge_client_timeout: 60s
+pet_clinic_edge_server_timeout: 60s
+pet_clinic_dev_app_domain: dev.petclinic.example.com
+pet_clinic_dev_grafana_domain: grafana.dev.petclinic.example.com
+pet_clinic_prod_app_domain: petclinic.example.com
+pet_clinic_prod_grafana_domain: grafana.petclinic.example.com
+pet_clinic_dev_web_ip: 10.20.10.11
+pet_clinic_prod_web_ip: 10.30.10.11

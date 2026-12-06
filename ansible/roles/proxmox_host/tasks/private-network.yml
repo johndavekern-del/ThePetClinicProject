@@ -1,0 +1,40 @@
+---
+- name: Require an explicit private-network opt-in
+  ansible.builtin.assert:
+    that:
+      - pet_clinic_pve_manage_private_network | bool
+    fail_msg: "Set pet_clinic_pve_manage_private_network only after reviewing the Proxmox bridge layout."
+    quiet: true
+
+- name: Create the Proxmox interfaces directory
+  ansible.builtin.file:
+    path: /etc/network/interfaces.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write Pet Clinic private VLAN gateways
+  ansible.builtin.template:
+    src: private-vlans.j2
+    dest: /etc/network/interfaces.d/petclinic-private-vlans
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload Proxmox networking
+
+- name: Install the private-network NAT service
+  ansible.builtin.template:
+    src: petclinic-nat.service.j2
+    dest: /etc/systemd/system/petclinic-nat.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart petclinic-nat
+
+- name: Enable the private-network NAT service
+  ansible.builtin.systemd:
+    name: petclinic-nat
+    enabled: true

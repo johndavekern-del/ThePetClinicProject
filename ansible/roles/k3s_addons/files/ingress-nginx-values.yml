@@ -1,0 +1,25 @@
+controller:
+  kind: DaemonSet
+  hostNetwork: true
+  dnsPolicy: ClusterFirstWithHostNet
+  nodeSelector:
+    workload: web
+  service:
+    enabled: false
+  config:
+    use-forwarded-headers: "true"
+    proxy-body-size: "2m"
+    ssl-redirect: "true"
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: false
+  admissionWebhooks:
+    enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

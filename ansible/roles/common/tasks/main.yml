@@ -1,0 +1,153 @@
+---
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name: "{{ pet_clinic_common_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Set the host timezone
+  community.general.timezone:
+    name: "{{ pet_clinic_timezone }}"
+
+- name: Disable swap immediately
+  ansible.builtin.command:
+    cmd: swapoff --all
+  changed_when: false
+  failed_when: false
+
+- name: Disable swap after reboot
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^(\s*[^#].*\sswap\s.*)$'
+    replace: '# \1'
+
+- name: Load required kernel modules now
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - br_netfilter
+    - overlay
+
+- name: Persist required kernel modules
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/kubernetes.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      br_netfilter
+      overlay
+
+- name: Configure Kubernetes networking sysctls
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "1"
+    state: present
+    sysctl_file: /etc/sysctl.d/90-kubernetes.conf
+    reload: true
+  loop:
+    - net.bridge.bridge-nf-call-iptables
+    - net.bridge.bridge-nf-call-ip6tables
+    - net.ipv4.ip_forward
+
+- name: Enable and start QEMU guest agent and time sync
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - qemu-guest-agent
+    - chrony
+
+- name: Harden SSH authentication
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/99-petclinic-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      X11Forwarding no
+      MaxAuthTries 4
+  notify: Restart sshd
+
+- name: Configure unattended security upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+- name: Reset UFW to a known baseline
+  community.general.ufw:
+    state: reset
+    default: deny
+
+- name: Permit SSH from the administration network
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    from_ip: "{{ pet_clinic_admin_cidr }}"
+    comment: Pet Clinic administration SSH
+
+- name: Permit web ingress on the web workload
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+    comment: Pet Clinic public HTTPS ingress
+  loop: "{{ pet_clinic_web_ports }}"
+  when: workload_label | default('') == 'web'
+
+- name: Permit Kubernetes API from administrators
+  community.general.ufw:
+    rule: allow
+    port: "{{ pet_clinic_k3s_api_port }}"
+    proto: tcp
+    from_ip: "{{ pet_clinic_admin_cidr }}"
+    comment: Kubernetes API administration
+  when: workload_label | default('') == 'web'
+
+- name: Permit Kubernetes API from agent nodes
+  community.general.ufw:
+    rule: allow
+    port: "{{ pet_clinic_k3s_api_port }}"
+    proto: tcp
+    from_ip: "{{ hostvars[item].ansible_host }}/32"
+    comment: Kubernetes agent join
+  loop: "{{ groups['k3s_agent'] | default([]) }}"
+  when: workload_label | default('') == 'web'
+
+- name: Permit kubelet traffic between cluster nodes
+  community.general.ufw:
+    rule: allow
+    port: "{{ pet_clinic_kubelet_port }}"
+    proto: tcp
+    from_ip: "{{ hostvars[item].ansible_host }}/32"
+    comment: Kubernetes kubelet node-to-node traffic
+  loop: "{{ groups['k3s_server'] | default([]) + groups['k3s_agent'] | default([]) }}"
+  when: item != inventory_hostname
+
+- name: Permit VXLAN traffic between cluster nodes
+  community.general.ufw:
+    rule: allow
+    port: "{{ pet_clinic_vxlan_port }}"
+    proto: udp
+    from_ip: "{{ hostvars[item].ansible_host }}/32"
+    comment: k3s VXLAN node-to-node traffic
+  loop: "{{ groups['k3s_server'] | default([]) + groups['k3s_agent'] | default([]) }}"
+  when: item != inventory_hostname
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled
+    logging: low

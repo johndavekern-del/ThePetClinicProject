@@ -1,0 +1,226 @@
+---
+- name: Require a Debian-family controller host
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == 'Debian'
+      - ansible_architecture in ['x86_64', 'aarch64']
+    fail_msg: "The Pet Clinic controller supports Debian-family hosts on x86_64 or aarch64."
+    quiet: true
+
+- name: Install controller baseline packages
+  ansible.builtin.apt:
+    name: "{{ pet_clinic_controller_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Set the controller timezone
+  community.general.timezone:
+    name: "{{ pet_clinic_controller_timezone }}"
+
+- name: Create the Pet Clinic workspace
+  ansible.builtin.file:
+    path: "{{ pet_clinic_controller_work_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create the automation Python virtual environment
+  ansible.builtin.command:
+    cmd: python3 -m venv {{ pet_clinic_controller_work_dir }}/venv
+    creates: "{{ pet_clinic_controller_work_dir }}/venv/bin/python3"
+
+- name: Install pinned Ansible automation dependencies
+  ansible.builtin.pip:
+    name:
+      - "{{ pet_clinic_ansible_core_constraint }}"
+      - pyyaml
+      - kubernetes
+    virtualenv: "{{ pet_clinic_controller_work_dir }}/venv"
+  when: pet_clinic_controller_install_ansible | bool
+
+- name: Expose the controller Ansible commands
+  ansible.builtin.file:
+    src: "{{ pet_clinic_controller_work_dir }}/venv/bin/{{ item }}"
+    dest: "{{ pet_clinic_controller_bin_dir }}/{{ item }}"
+    state: link
+    force: true
+  loop:
+    - ansible
+    - ansible-galaxy
+    - ansible-inventory
+    - ansible-playbook
+  when: pet_clinic_controller_install_ansible | bool
+
+- name: Install required Ansible collections for local bootstrap playbooks
+  ansible.builtin.command:
+    cmd: >-
+      {{ pet_clinic_controller_work_dir }}/venv/bin/ansible-galaxy collection install
+      -r {{ pet_clinic_repo_path }}/ansible/requirements.yml
+      -p /usr/share/ansible/collections --force-with-deps
+  environment:
+    ANSIBLE_COLLECTIONS_PATH: /usr/share/ansible/collections
+  changed_when: false
+  when:
+    - pet_clinic_controller_install_ansible | bool
+    - pet_clinic_repo_path is defined
+
+- name: Download Terraform
+  ansible.builtin.get_url:
+    url: >-
+      https://releases.hashicorp.com/terraform/{{ pet_clinic_terraform_version
+      }}/terraform_{{ pet_clinic_terraform_version }}_linux_{{ pet_clinic_controller_architecture }}.zip
+    dest: /tmp/petclinic-terraform.zip
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Extract Terraform
+  ansible.builtin.command:
+    cmd: unzip -o /tmp/petclinic-terraform.zip -d /tmp/petclinic-terraform
+    creates: /tmp/petclinic-terraform/terraform
+
+- name: Install Terraform
+  ansible.builtin.copy:
+    src: /tmp/petclinic-terraform/terraform
+    dest: "{{ pet_clinic_controller_bin_dir }}/terraform"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install kubectl
+  ansible.builtin.get_url:
+    url: >-
+      https://dl.k8s.io/release/{{ pet_clinic_kubectl_version
+      }}/bin/linux/{{ pet_clinic_controller_architecture }}/kubectl
+    dest: "{{ pet_clinic_controller_bin_dir }}/kubectl"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Helm
+  ansible.builtin.get_url:
+    url: >-
+      https://get.helm.sh/helm-{{ pet_clinic_helm_version }}-linux-{{ pet_clinic_controller_architecture
+      }}.tar.gz
+    dest: /tmp/petclinic-helm.tar.gz
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Extract Helm
+  ansible.builtin.unarchive:
+    src: /tmp/petclinic-helm.tar.gz
+    dest: /tmp/petclinic-helm
+    remote_src: true
+    creates: /tmp/petclinic-helm/linux-{{ pet_clinic_controller_architecture }}/helm
+
+- name: Install Helm
+  ansible.builtin.copy:
+    src: /tmp/petclinic-helm/linux-{{ pet_clinic_controller_architecture }}/helm
+    dest: "{{ pet_clinic_controller_bin_dir }}/helm"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Kustomize
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F{{ pet_clinic_kustomize_version
+      }}/kustomize_{{ pet_clinic_kustomize_version }}_linux_{{ pet_clinic_controller_architecture }}.tar.gz
+    dest: /tmp/petclinic-kustomize.tar.gz
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Extract Kustomize
+  ansible.builtin.unarchive:
+    src: /tmp/petclinic-kustomize.tar.gz
+    dest: /tmp/petclinic-kustomize
+    remote_src: true
+    creates: /tmp/petclinic-kustomize/kustomize
+
+- name: Install Kustomize
+  ansible.builtin.copy:
+    src: /tmp/petclinic-kustomize/kustomize
+    dest: "{{ pet_clinic_controller_bin_dir }}/kustomize"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download kubeseal
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/bitnami-labs/sealed-secrets/releases/download/{{ pet_clinic_kubeseal_version
+      }}/kubeseal-{{ pet_clinic_kubeseal_version | regex_replace('^v', '') }}-linux-{{ pet_clinic_controller_architecture
+      }}.tar.gz
+    dest: /tmp/petclinic-kubeseal.tar.gz
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Extract kubeseal
+  ansible.builtin.unarchive:
+    src: /tmp/petclinic-kubeseal.tar.gz
+    dest: /tmp/petclinic-kubeseal
+    remote_src: true
+    creates: /tmp/petclinic-kubeseal/kubeseal
+
+- name: Install kubeseal
+  ansible.builtin.copy:
+    src: /tmp/petclinic-kubeseal/kubeseal
+    dest: "{{ pet_clinic_controller_bin_dir }}/kubeseal"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Enable time synchronisation
+  ansible.builtin.systemd:
+    name: chrony
+    state: started
+    enabled: true
+
+- name: Enable the controller Docker service
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Allow the controller administrator to use Docker
+  ansible.builtin.user:
+    name: "{{ pet_clinic_controller_admin_user }}"
+    groups: docker
+    append: true
+  when: pet_clinic_controller_admin_user != 'root'
+
+- name: Configure the controller firewall
+  when: pet_clinic_controller_manage_firewall | bool
+  block:
+    - name: Set the controller firewall defaults
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: Permit administrator SSH to the controller
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+        from_ip: "{{ pet_clinic_controller_admin_cidr }}"
+        comment: Pet Clinic controller administration SSH
+
+    - name: Permit public HTTP and HTTPS to the controller edge
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+        comment: Pet Clinic public edge
+      loop:
+        - "80"
+        - "443"

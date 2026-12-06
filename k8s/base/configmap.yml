@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: petclinic-config
+  namespace: petclinic
+  labels:
+    app.kubernetes.io/part-of: petclinic
+data:
+  SPRING_PROFILES_ACTIVE: postgres
+  POSTGRES_URL: jdbc:postgresql://postgres.petclinic.svc.cluster.local:5432/petclinic
+  POSTGRES_USER: petclinic
+  POSTGRES_DB: petclinic
+  SERVER_SHUTDOWN: graceful
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/urandom"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: petclinic-backup-scripts
+  namespace: petclinic
+  labels:
+    app.kubernetes.io/part-of: petclinic
+data:
+  backup.sh: |
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dump=/work/petclinic.dump
+    rm -f "$dump"
+    pg_dump --format=custom --file="$dump"
+    test -s "$dump"
+    restic snapshots >/dev/null 2>&1 || restic init
+    restic backup "$dump"
+    restic forget \
+      --keep-daily "${BACKUP_KEEP_DAILY}" \
+      --keep-weekly "${BACKUP_KEEP_WEEKLY}" \
+      --keep-monthly "${BACKUP_KEEP_MONTHLY}" \
+      --prune
+    if [ -n "${RESTIC_REPOSITORY_OFFSITE:-}" ] && [ -n "${RESTIC_PASSWORD_OFFSITE:-}" ]; then
+      password_file=/work/.offsite-password
+      umask 077
+      printf '%s' "${RESTIC_PASSWORD_OFFSITE}" >"${password_file}"
+      restic -r "${RESTIC_REPOSITORY_OFFSITE}" --password-file "${password_file}" \
+        snapshots >/dev/null 2>&1 || \
+        restic -r "${RESTIC_REPOSITORY_OFFSITE}" --password-file "${password_file}" init
+      restic -r "${RESTIC_REPOSITORY_OFFSITE}" --password-file "${password_file}" \
+        copy --from-repo "${RESTIC_REPOSITORY}"
+      rm -f "${password_file}"
+      printf '%s\n' \
+        "petclinic_offsite_backup_last_success_timestamp_seconds $(date +%s)" \
+        | curl --fail --silent --show-error --data-binary @- \
+            "${PUSHGATEWAY_URL}/metrics/job/petclinic-offsite-backup"
+    fi
+    printf 'petclinic_backup_last_success_timestamp_seconds %s\n' "$(date +%s)" \
+      | curl --fail --silent --show-error --data-binary @- \
+          "${PUSHGATEWAY_URL}/metrics/job/petclinic-backup"
+    rm -f "$dump"
+  restore-verify.sh: |
+    #!/usr/bin/env bash
+    set -euo pipefail
+    work=/work/restore
+    pgdata=/work/pgdata
+    rm -rf "$work" "$pgdata"
+    mkdir -p "$work"
+    restic restore latest --target "$work"
+    dump="$(find "$work" -type f -name 'petclinic.dump' | head -n 1)"
+    test -s "$dump"
+    initdb --pgdata="$pgdata" --username=postgres --auth=trust >/dev/null
+    pg_ctl --pgdata="$pgdata" --options="-k /work -c listen_addresses=''" --wait start
+    createdb --host=/work --username=postgres petclinic_restore
+    pg_restore --host=/work --username=postgres --dbname=petclinic_restore \
+      --no-owner --exit-on-error "$dump"
+    owners="$(psql --host=/work --username=postgres --dbname=petclinic_restore \
+      --tuples-only --no-align --command='SELECT count(*) FROM owners')"
+    test "${owners}" -ge 1
+    pg_ctl --pgdata="$pgdata" --wait stop
+    printf 'petclinic_restore_last_success_timestamp_seconds %s\n' "$(date +%s)" \
+      | curl --fail --silent --show-error --data-binary @- \
+          "${PUSHGATEWAY_URL}/metrics/job/petclinic-restore"
+    rm -rf "$work" "$pgdata"

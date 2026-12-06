@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" role="img" aria-labelledby="title desc">
+  <title id="title">Pet Clinic Kubernetes placement</title>
+  <desc id="desc">One k3s cluster places ingress, application, and monitoring on the web node, PostgreSQL on the database node, and rest-server with backup jobs on the backup node.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#31538f"/></marker>
+    <style>
+      .title{font:700 28px Segoe UI,Arial,sans-serif;fill:#10213f}.sub{font:14px Segoe UI,Arial,sans-serif;fill:#53627a}.h{font:700 17px Segoe UI,Arial,sans-serif;fill:#172b4d}.t{font:13px Segoe UI,Arial,sans-serif;fill:#44546a}.mono{font:12px Consolas,monospace;fill:#53627a}
+      .cluster{fill:#fff;stroke:#24477b;stroke-width:3;rx:22}.node{stroke:#31538f;stroke-width:2;rx:16}.web{fill:#e4efff}.db{fill:#f0e8ff}.backup{fill:#fff4d9}.app{fill:#e7f7ed}.svc{fill:#f2f5f9}.line{stroke:#31538f;stroke-width:2;fill:none;marker-end:url(#arrow)}.dash{stroke:#7183a3;stroke-width:2;fill:none;stroke-dasharray:7 6;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1400" height="820" fill="#f4f7fc"/>
+  <text x="42" y="48" class="title">Pet Clinic — Kubernetes architecture</text>
+  <text x="42" y="74" class="sub">Namespace petclinic · monitoring namespace · three labelled k3s nodes per environment</text>
+  <rect x="42" y="108" width="1316" height="670" class="cluster"/>
+  <text x="70" y="143" class="h">k3s CLUSTER (development or production)</text><text x="952" y="143" class="mono">API :6443 · flannel VXLAN :8472 · kubelet :10250</text>
+
+  <rect x="70" y="176" width="385" height="560" class="node web"/>
+  <text x="94" y="211" class="h">WEB NODE · workload=web</text><text x="94" y="235" class="t">k3s server/control-plane</text>
+  <rect x="94" y="262" width="337" height="92" class="svc"/><text x="116" y="292" class="h">ingress-nginx</text><text x="116" y="316" class="t">hostNetwork :80/:443</text><text x="116" y="338" class="t">cert-manager TLS + Ingress</text>
+  <rect x="94" y="374" width="337" height="105" class="app"/><text x="116" y="404" class="h">Deployment petclinic</text><text x="116" y="428" class="t">1 dev / 2 prod replicas</text><text x="116" y="451" class="t">probes · read-only · non-root</text><text x="116" y="474" class="t">Service petclinic :80 → :8080</text>
+  <rect x="94" y="499" width="337" height="105" class="svc"/><text x="116" y="529" class="h">Monitoring</text><text x="116" y="553" class="t">Prometheus · Grafana · Alertmanager</text><text x="116" y="576" class="t">Prometheus Operator · exporters</text><text x="116" y="599" class="t">local-path monitoring PVCs</text>
+  <rect x="94" y="624" width="337" height="84" class="svc"/><text x="116" y="654" class="h">Cluster services</text><text x="116" y="678" class="t">Sealed Secrets controller · Pushgateway</text><text x="116" y="701" class="t">ServiceMonitors · alert rules</text>
+
+  <rect x="490" y="176" width="375" height="560" class="node db"/>
+  <text x="514" y="211" class="h">DATABASE NODE · workload=database</text><text x="514" y="235" class="t">k3s agent</text>
+  <rect x="514" y="262" width="327" height="122" class="svc"/><text x="536" y="292" class="h">StatefulSet postgres</text><text x="536" y="316" class="t">PostgreSQL 16 · 1 replica</text><text x="536" y="339" class="t">Service postgres :5432 / :9187</text><text x="536" y="362" class="t">headless ClusterIP only</text>
+  <rect x="514" y="404" width="327" height="105" class="svc"/><text x="536" y="434" class="h">Persistent storage</text><text x="536" y="458" class="t">PVC data 10 GiB dev / 30 GiB prod</text><text x="536" y="481" class="t">local-path · node-bound</text><text x="536" y="504" class="t">Retained on pod reschedule failure</text>
+  <rect x="514" y="529" width="327" height="105" class="svc"/><text x="536" y="559" class="h">Observability sidecar</text><text x="536" y="583" class="t">postgres-exporter :9187</text><text x="536" y="606" class="t">scraped by ServiceMonitor</text><text x="536" y="629" class="t">no public or host port</text>
+  <rect x="514" y="654" width="327" height="54" class="svc"/><text x="536" y="687" class="t">Default-deny NetworkPolicy · app/backup only</text>
+
+  <rect x="900" y="176" width="430" height="560" class="node backup"/>
+  <text x="924" y="211" class="h">BACKUP NODE · workload=backup</text><text x="924" y="235" class="t">k3s agent</text>
+  <rect x="924" y="262" width="382" height="105" class="svc"/><text x="946" y="292" class="h">Deployment rest-server</text><text x="946" y="316" class="t">Service rest-server :8000</text><text x="946" y="339" class="t">bcrypt HTTP auth · ClusterIP</text><text x="946" y="362" class="t">no ingress or NodePort</text>
+  <rect x="924" y="387" width="382" height="105" class="svc"/><text x="946" y="417" class="h">Repository PVC</text><text x="946" y="441" class="t">20 GiB dev / 50 GiB prod</text><text x="946" y="464" class="t">restic encrypted client-side</text><text x="946" y="487" class="t">local-path storage</text>
+  <rect x="924" y="512" width="382" height="105" class="app"/><text x="946" y="542" class="h">CronJob petclinic-backup</text><text x="946" y="566" class="t">02:30 UTC · pg_dump + verify</text><text x="946" y="589" class="t">restic backup + 7/4/6 retention</text><text x="946" y="612" class="t">Pushgateway freshness metric</text>
+  <rect x="924" y="637" width="382" height="82" class="svc"/><text x="946" y="667" class="h">Restore validation</text><text x="946" y="691" class="t">weekly + on-demand Job</text><text x="946" y="714" class="t">initdb → pg_restore → owner query</text>
+
+  <path d="M431 426 H510" class="line"/><text x="441" y="414" class="t">5432</text>
+  <path d="M841 312 H918 V312" class="line"/><text x="850" y="300" class="t">8000</text>
+  <path d="M431 312 H918 V258" class="dash"/><text x="632" y="300" class="t">metrics scrape</text>
+  <path d="M431 540 H505 V600 H915 V565" class="dash"/><text x="640" y="591" class="t">backup reads DB + writes rest-server</text>
+</svg>

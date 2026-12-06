@@ -1,0 +1,35 @@
+# Terraform
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/tfplan
+**/*.tfvars
+**/backend.gitlab.hcl
+**/.terraform.lock.hcl.old
+
+# Generated inventory and local secrets
+ansible/inventories/generated/
+k8s/overlays/*/sealedsecrets.yaml
+docker/ops/config.toml
+
+# Harness and build output
+.harness/*
+!.harness/.gitkeep
+dist/
+app/target/
+app/.gradle/
+*.log
+
+# IDE and OS
+.idea/
+.vscode/*
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# Local verification binaries
+.tools/
+
+# Environment files
+.env
+.env.*

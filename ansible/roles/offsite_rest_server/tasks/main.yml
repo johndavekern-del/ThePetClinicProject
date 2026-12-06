@@ -1,0 +1,95 @@
+---
+- name: Require off-site rest-server credentials
+  ansible.builtin.assert:
+    that:
+      - pet_clinic_offsite_rest_server_htpasswd is match('^[^:]+:\\$apr1\\$.+$')
+      - pet_clinic_offsite_rest_server_htpasswd is not search('REPLACE')
+    fail_msg: "Set pet_clinic_offsite_rest_server_htpasswd to an htpasswd line stored in the encrypted inventory."
+    quiet: true
+  no_log: true
+
+- name: Create the off-site repository service account
+  ansible.builtin.user:
+    name: "{{ pet_clinic_offsite_rest_server_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Create the encrypted off-site repository directory
+  ansible.builtin.file:
+    path: "{{ pet_clinic_offsite_rest_server_path }}"
+    state: directory
+    owner: "{{ pet_clinic_offsite_rest_server_user }}"
+    group: "{{ pet_clinic_offsite_rest_server_user }}"
+    mode: "0750"
+
+- name: Create the off-site service configuration directory
+  ansible.builtin.file:
+    path: "{{ pet_clinic_offsite_rest_server_htpasswd_path | dirname }}"
+    state: directory
+    owner: root
+    group: "{{ pet_clinic_offsite_rest_server_user }}"
+    mode: "0750"
+
+- name: Download rest-server
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/restic/rest-server/releases/download/v{{ pet_clinic_offsite_rest_server_version
+      }}/rest-server_{{ pet_clinic_offsite_rest_server_version }}_linux_{{ pet_clinic_offsite_rest_server_architecture
+      }}.tar.gz
+    dest: /tmp/petclinic-rest-server.tar.gz
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Extract rest-server
+  ansible.builtin.unarchive:
+    src: /tmp/petclinic-rest-server.tar.gz
+    dest: /tmp/petclinic-rest-server
+    remote_src: true
+    creates: /tmp/petclinic-rest-server/rest-server
+
+- name: Install rest-server
+  ansible.builtin.copy:
+    src: /tmp/petclinic-rest-server/rest-server
+    dest: /usr/local/bin/rest-server
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the off-site rest-server password file
+  ansible.builtin.copy:
+    content: "{{ pet_clinic_offsite_rest_server_htpasswd }}\n"
+    dest: "{{ pet_clinic_offsite_rest_server_htpasswd_path }}"
+    owner: root
+    group: "{{ pet_clinic_offsite_rest_server_user }}"
+    mode: "0640"
+  no_log: true
+
+- name: Write the off-site rest-server service
+  ansible.builtin.template:
+    src: rest-server.service.j2
+    dest: /etc/systemd/system/petclinic-offsite-rest-server.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart offsite rest-server
+
+- name: Enable the off-site rest-server
+  ansible.builtin.systemd:
+    name: petclinic-offsite-rest-server
+    state: started
+    enabled: true
+
+- name: Permit private backup nodes to reach the off-site repository
+  community.general.ufw:
+    rule: allow
+    port: "{{ pet_clinic_offsite_rest_server_port }}"
+    proto: tcp
+    from_ip: "{{ item }}"
+    comment: Pet Clinic encrypted off-site backup
+  loop: "{{ pet_clinic_offsite_source_cidrs }}"
+  when: pet_clinic_offsite_manage_firewall | bool

@@ -1,0 +1,48 @@
+---
+# Replace every address and domain. Keep runner tokens, htpasswd lines, and
+# repository passwords in an encrypted vault passed with -e @secure/secrets.yml.
+all:
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_ssh_common_args: "-o StrictHostKeyChecking=accept-new"
+    pet_clinic_pve_management_network: 10.10.0.0/24
+    pet_clinic_pve_development_network: 10.20.10.0/24
+    pet_clinic_pve_production_network: 10.30.10.0/24
+    pet_clinic_dev_app_domain: dev.petclinic.example.com
+    pet_clinic_dev_grafana_domain: grafana.dev.petclinic.example.com
+    pet_clinic_prod_app_domain: petclinic.example.com
+    pet_clinic_prod_grafana_domain: grafana.petclinic.example.com
+    pet_clinic_dev_web_ip: 10.20.10.11
+    pet_clinic_prod_web_ip: 10.30.10.11
+  children:
+    controller:
+      hosts:
+        petclinic-controller:
+          ansible_connection: local
+          ansible_user: ubuntu
+          pet_clinic_controller_admin_user: ubuntu
+          pet_clinic_public_ip: 203.0.113.10
+          wireguard_address: 10.77.0.1/32
+          wireguard_listen_port: 51820
+          wireguard_manage_firewall: true
+          wireguard_firewall_source_cidr: 198.51.100.10/32
+          pet_clinic_controller_admin_cidr: 203.0.113.0/28
+          pet_clinic_controller_manage_firewall: true
+          pet_clinic_offsite_manage_firewall: true
+          pet_clinic_offsite_rest_server_listen_address: 10.77.0.1
+          pet_clinic_gitlab_runner_token: ""
+          pet_clinic_offsite_rest_server_htpasswd: ""
+    proxmox:
+      hosts:
+        petclinic-pve:
+          ansible_host: 198.51.100.10
+          ansible_user: root
+          pet_clinic_public_ip: 198.51.100.10
+          wireguard_address: 10.77.0.2/32
+          wireguard_listen_port: 51820
+          pet_clinic_pve_manage_private_network: true
+          pet_clinic_pve_node: pve
+          pet_clinic_pve_bridge: vmbr0
+          pet_clinic_pve_uplink_interface: vmbr0
+          pet_clinic_pve_template_vm_id: 9000
+          pet_clinic_pve_datastore: local-lvm

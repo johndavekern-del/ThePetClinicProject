@@ -1,0 +1,5 @@
+write-kubeconfig-mode: "0600"
+server: "{{ k3s_server_url }}"
+node-label:
+  - "workload={{ workload_label }}"
+  - "petclinic-role={{ vm_role }}"

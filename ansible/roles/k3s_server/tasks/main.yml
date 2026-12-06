@@ -1,0 +1,48 @@
+---
+- name: Create the k3s configuration directory
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the k3s server configuration
+  ansible.builtin.template:
+    src: config.yml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install the k3s server when absent
+  ansible.builtin.shell:
+    cmd: |
+      curl --fail --silent --show-error --location https://get.k3s.io \
+        | INSTALL_K3S_VERSION="{{ pet_clinic_k3s_version }}" sh -s - server
+    creates: /usr/local/bin/k3s
+  args:
+    executable: /bin/bash
+
+- name: Ensure the k3s server is enabled and running
+  ansible.builtin.systemd:
+    name: k3s
+    state: started
+    enabled: true
+
+- name: Wait for the k3s admin kubeconfig
+  ansible.builtin.wait_for:
+    path: /etc/rancher/k3s/k3s.yaml
+    timeout: 180
+
+- name: Read the cluster token
+  ansible.builtin.slurp:
+    src: /var/lib/rancher/k3s/server/node-token
+  register: pet_clinic_k3s_token
+  no_log: true
+
+- name: Share the cluster token with the agent play
+  ansible.builtin.set_fact:
+    pet_clinic_k3s_cluster_token: "{{ pet_clinic_k3s_token.content | b64decode | trim }}"
+  no_log: true
+  cacheable: true

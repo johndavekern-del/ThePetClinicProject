@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-labelledby="title desc">
+  <title id="title">Pet Clinic two-VPS infrastructure</title>
+  <desc id="desc">An Ubuntu VPS controls automation, routes public traffic over WireGuard, and stores encrypted off-site backups. A Proxmox VPS hosts seven VMs across three VLANs.</desc>
+  <defs><style>
+    .title{font:700 28px Segoe UI,Arial,sans-serif;fill:#10213f}.sub{font:14px Segoe UI,Arial,sans-serif;fill:#53627a}.h{font:700 17px Segoe UI,Arial,sans-serif;fill:#172b4d}.t{font:13px Segoe UI,Arial,sans-serif;fill:#44546a}.small{font:12px Segoe UI,Arial,sans-serif;fill:#53627a}
+    .outer{fill:#fff;stroke:#24477b;stroke-width:3}.vlan{stroke:#6e83a5;stroke-width:2;stroke-dasharray:8 7}.vm{stroke:#31538f;stroke-width:2}.ops{fill:#f0e8ff}.dev{fill:#e4efff}.prod{fill:#e7f7ed}.ubuntu{fill:#eef7ff}.edge{fill:#e7f7ed}.wg{fill:#f0e8ff}.net{fill:#f7faff}
+  </style></defs>
+  <rect width="1400" height="900" fill="#f4f7fc"/>
+  <text x="42" y="44" class="title">Pet Clinic — two-VPS execution plan</text>
+  <text x="42" y="69" class="sub">Ubuntu controls and routes · Proxmox hosts seven VMs · WireGuard joins the private paths</text>
+
+  <rect x="42" y="94" width="1316" height="164" rx="16" class="outer ubuntu"/>
+  <text x="68" y="124" class="h">UBUNTU VPS · CONTROL AND PUBLIC EDGE</text>
+  <rect x="68" y="143" width="382" height="90" rx="10" class="vm edge"/>
+  <text x="90" y="173" class="h">Automation controller</text><text x="90" y="197" class="t">Terraform · Ansible · kubectl · infra runner</text><text x="90" y="219" class="t">Evidence capture · 10.77.0.1</text>
+  <rect x="474" y="143" width="382" height="90" rx="10" class="vm edge"/>
+  <text x="496" y="173" class="h">HAProxy public edge</text><text x="496" y="197" class="t">HTTP by Host · HTTPS by TLS SNI</text><text x="496" y="219" class="t">No application TLS termination</text>
+  <rect x="880" y="143" width="454" height="90" rx="10" class="vm wg"/>
+  <text x="902" y="173" class="h">Private services</text><text x="902" y="197" class="t">WireGuard hub · encrypted off-site restic :8000</text><text x="902" y="219" class="t">Reachable only from private networks</text>
+
+  <rect x="42" y="280" width="1316" height="540" rx="16" class="outer net"/>
+  <text x="68" y="312" class="h">PROXMOX VE · VIRTUALIZATION HOST</text>
+  <text x="940" y="312" class="t">KVM verified · pools · template 9000 · 10.77.0.2</text>
+
+  <rect x="68" y="336" width="360" height="440" rx="12" class="vlan net"/>
+  <text x="90" y="366" class="h">VLAN 10 · MANAGEMENT</text><text x="90" y="388" class="t">10.10.0.0/24 · gateway .1</text>
+  <rect x="90" y="410" width="316" height="110" rx="10" class="vm ops"/>
+  <text x="110" y="438" class="h">VM101 operations</text><text x="110" y="462" class="t">10.10.0.10 · 2 vCPU · 4 GiB</text><text x="110" y="484" class="t">Docker build/test runner</text><text x="110" y="506" class="t">Tag: docker · 80 GiB</text>
+  <rect x="90" y="542" width="316" height="104" rx="10" class="vm ops"/>
+  <text x="110" y="570" class="h">Operator boundary</text><text x="110" y="594" class="t">SSH: admin CIDR or WireGuard</text><text x="110" y="616" class="t">Proxmox API: private only</text>
+
+  <rect x="443" y="336" width="432" height="440" rx="12" class="vlan net"/>
+  <text x="465" y="366" class="h">VLAN 20 · DEVELOPMENT</text><text x="465" y="388" class="t">10.20.10.0/24 · gateway .1</text>
+  <rect x="465" y="410" width="388" height="86" rx="10" class="vm dev"/>
+  <text x="485" y="438" class="h">VM201 dev-web</text><text x="485" y="462" class="t">k3s server · ingress · app · monitoring</text><text x="485" y="484" class="t">10.20.10.11 · 2 vCPU · 4 GiB</text>
+  <rect x="465" y="512" width="388" height="86" rx="10" class="vm dev"/>
+  <text x="485" y="540" class="h">VM202 dev-database</text><text x="485" y="564" class="t">k3s agent · PostgreSQL · 10 GiB PVC</text><text x="485" y="586" class="t">10.20.10.12 · 2 vCPU · 4 GiB</text>
+  <rect x="465" y="614" width="388" height="86" rx="10" class="vm dev"/>
+  <text x="485" y="642" class="h">VM203 dev-backup</text><text x="485" y="666" class="t">rest-server · backup and restore Jobs</text><text x="485" y="688" class="t">10.20.10.13 · 1 vCPU · 2 GiB</text>
+  <text x="465" y="746" class="small">dev.petclinic.example.com · trusted Let’s Encrypt TLS</text>
+
+  <rect x="890" y="336" width="444" height="440" rx="12" class="vlan net"/>
+  <text x="912" y="366" class="h">VLAN 30 · PRODUCTION</text><text x="912" y="388" class="t">10.30.10.0/24 · gateway .1</text>
+  <rect x="912" y="410" width="400" height="86" rx="10" class="vm prod"/>
+  <text x="932" y="438" class="h">VM301 prod-web</text><text x="932" y="462" class="t">k3s server · ingress · 2 app replicas</text><text x="932" y="484" class="t">10.30.10.11 · 4 vCPU · 8 GiB</text>
+  <rect x="912" y="512" width="400" height="86" rx="10" class="vm prod"/>
+  <text x="932" y="540" class="h">VM302 prod-database</text><text x="932" y="564" class="t">k3s agent · PostgreSQL · 30 GiB PVC</text><text x="932" y="586" class="t">10.30.10.12 · 4 vCPU · 8 GiB</text>
+  <rect x="912" y="614" width="400" height="86" rx="10" class="vm prod"/>
+  <text x="932" y="642" class="h">VM303 prod-backup</text><text x="932" y="666" class="t">rest-server · backup and restore Jobs</text><text x="932" y="688" class="t">10.30.10.13 · 2 vCPU · 4 GiB</text>
+  <text x="912" y="746" class="small">petclinic.example.com · protected approval</text>
+
+  <text x="68" y="856" class="small">Guest capacity: 17 vCPU · 34 GiB RAM · 450 GiB disk, before Proxmox overhead. One Proxmox host is not high availability.</text>
+  <text x="68" y="880" class="small">Traffic: DNS → Ubuntu 80/443 → WireGuard → selected web VM. PostgreSQL, rest-server, Prometheus, and the Proxmox API stay private.</text>
+</svg>

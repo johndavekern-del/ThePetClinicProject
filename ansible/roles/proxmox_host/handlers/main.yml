@@ -1,0 +1,14 @@
+---
+- name: Reload Proxmox networking
+  ansible.builtin.command:
+    cmd: ifreload -a
+  changed_when: true
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart petclinic-nat
+  ansible.builtin.systemd:
+    name: petclinic-nat
+    state: restarted

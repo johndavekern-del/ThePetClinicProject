@@ -1,0 +1,7 @@
+---
+- name: Configure services that depend on the private WireGuard path
+  hosts: controller
+  become: true
+  gather_facts: true
+  roles:
+    - role: offsite_rest_server

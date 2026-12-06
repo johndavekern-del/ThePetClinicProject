@@ -1,0 +1,10 @@
+# Copy to backend.gitlab.hcl. This file is ignored by Git.
+# GitLab supplies the URL and credentials through protected CI variables.
+address        = "https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/terraform/state/pet-clinic-prod"
+lock_address   = "https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/terraform/state/pet-clinic-prod/lock"
+unlock_address = "https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/terraform/state/pet-clinic-prod/lock"
+lock_method    = "POST"
+unlock_method  = "DELETE"
+retry_wait_min = 5
+username       = "<GITLAB_USERNAME>"
+password       = "<GITLAB_ACCESS_TOKEN>"

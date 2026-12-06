@@ -1,0 +1,47 @@
+---
+- name: Require a complete WireGuard peer contract
+  ansible.builtin.assert:
+    that:
+      - wireguard_address | length > 0
+      - wireguard_peer_public_key | length > 0
+      - wireguard_peer_allowed_ips | length > 0
+    fail_msg: "WireGuard needs a local address, the peer public key, and peer AllowedIPs."
+    quiet: true
+
+- name: Enable IPv4 forwarding when required
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    state: present
+    sysctl_file: /etc/sysctl.d/90-petclinic-wireguard.conf
+    reload: true
+  when: wireguard_enable_ip_forward | bool
+
+- name: Write the WireGuard peer configuration
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: "/etc/wireguard/{{ wireguard_interface }}.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  vars:
+    wireguard_private_key: "{{ pet_clinic_wireguard_private_key.content | b64decode | trim }}"
+  no_log: true
+  notify: Restart WireGuard
+
+- name: Enable WireGuard at boot
+  ansible.builtin.systemd:
+    name: "wg-quick@{{ wireguard_interface }}"
+    enabled: true
+    state: started
+
+- name: Permit WireGuard from the configured peer
+  community.general.ufw:
+    rule: allow
+    port: "{{ wireguard_listen_port }}"
+    proto: udp
+    from_ip: "{{ wireguard_firewall_source_cidr }}"
+    comment: Pet Clinic encrypted site-to-site transport
+  when:
+    - wireguard_manage_firewall | bool
+    - wireguard_firewall_source_cidr | length > 0

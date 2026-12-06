@@ -1,0 +1,10 @@
+proxmox_endpoint = "https://pve.example.internal:8006/"
+proxmox_node     = "pve"
+template_vm_id   = 9000
+datastore_id     = "local-lvm"
+pool_id          = "petclinic-ops"
+bridge           = "vmbr0"
+vlan_id          = 10
+ssh_username     = "petclinic"
+ssh_public_keys  = ["ssh-ed25519 AAAA_REPLACE_WITH_YOUR_PUBLIC_KEY"]
+runner_ipv4_address = "10.10.0.10"

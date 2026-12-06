@@ -1,0 +1,25 @@
+---
+- name: Start an on-demand Pet Clinic restore validation
+  hosts: k3s_server
+  gather_facts: false
+  tasks:
+    - name: Remove a previous on-demand restore Job when present
+      ansible.builtin.command:
+        cmd: >-
+          kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml --namespace petclinic
+          delete job petclinic-restore-onsite --ignore-not-found=true
+      changed_when: true
+
+    - name: Apply the restore resources
+      ansible.builtin.command:
+        cmd: >-
+          kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml --namespace petclinic
+          apply -f {{ playbook_dir }}/../../k8s/base/restore-job.yml
+      changed_when: true
+
+    - name: Wait for the restore Job
+      ansible.builtin.command:
+        cmd: >-
+          kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml --namespace petclinic
+          wait --for=condition=complete job/petclinic-restore-onsite --timeout=3600s
+      changed_when: false

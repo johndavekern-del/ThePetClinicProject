@@ -1,0 +1,39 @@
+---
+- name: Generate WireGuard key material on both private-network peers
+  hosts: controller:proxmox
+  gather_facts: true
+  tasks:
+    - name: Generate or read the local WireGuard identity
+      ansible.builtin.include_role:
+        name: wireguard
+        tasks_from: main
+
+- name: Configure the controller as the WireGuard hub
+  hosts: controller
+  gather_facts: false
+  vars:
+    pet_clinic_proxmox_peer: "{{ hostvars[groups['proxmox'][0]] }}"
+    wireguard_configure: true
+    wireguard_peer_public_key: "{{ pet_clinic_proxmox_peer.wireguard_public_key }}"
+    wireguard_peer_endpoint: "{{ pet_clinic_proxmox_peer.pet_clinic_public_ip }}:{{ pet_clinic_proxmox_peer.wireguard_listen_port }}"
+    wireguard_peer_allowed_ips:
+      - "{{ pet_clinic_proxmox_peer.wireguard_address | regex_replace('/.*$', '') }}/32"
+      - "{{ pet_clinic_pve_management_network }}"
+      - "{{ pet_clinic_pve_development_network }}"
+      - "{{ pet_clinic_pve_production_network }}"
+  roles:
+    - role: wireguard
+
+- name: Configure Proxmox as the private-network WireGuard peer
+  hosts: proxmox
+  gather_facts: false
+  vars:
+    pet_clinic_controller_peer: "{{ hostvars[groups['controller'][0]] }}"
+    wireguard_configure: true
+    wireguard_enable_ip_forward: true
+    wireguard_peer_public_key: "{{ pet_clinic_controller_peer.wireguard_public_key }}"
+    wireguard_peer_endpoint: "{{ pet_clinic_controller_peer.pet_clinic_public_ip }}:{{ pet_clinic_controller_peer.wireguard_listen_port }}"
+    wireguard_peer_allowed_ips:
+      - "{{ pet_clinic_controller_peer.wireguard_address | regex_replace('/.*$', '') }}/32"
+  roles:
+    - role: wireguard

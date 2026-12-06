@@ -1,0 +1,26 @@
+name: petclinic-ops
+
+services:
+  gitlab-runner:
+    image: gitlab/gitlab-runner:alpine-v17.10.1
+    container_name: petclinic-gitlab-runner
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      - runner-config:/etc/gitlab-runner
+      - runner-cache:/cache
+      - /var/run/docker.sock:/var/run/docker.sock
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+volumes:
+  runner-config:
+    name: petclinic-runner-config
+  runner-cache:
+    name: petclinic-runner-cache

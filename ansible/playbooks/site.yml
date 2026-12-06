@@ -1,0 +1,49 @@
+---
+- name: Validate deployment inputs
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Require the environment contract
+      ansible.builtin.assert:
+        that:
+          - pet_clinic_environment in ['dev', 'prod']
+          - pet_clinic_domain | length > 0
+          - pet_clinic_grafana_domain | length > 0
+          - pet_clinic_letsencrypt_email is match('^[^@ ]+@[^@ ]+\.[^@ ]+$')
+          - pet_clinic_admin_cidr is match('^[0-9a-fA-F:.]+/[0-9]{1,3}$')
+          - k3s_server_url is match('^https://[^:]+:6443$')
+        fail_msg: "Required Pet Clinic environment inputs are missing or invalid."
+        quiet: true
+
+- name: Harden and prepare every node
+  hosts: k3s_server:k3s_agent
+  gather_facts: true
+  roles:
+    - role: common
+
+- name: Install the k3s control plane
+  hosts: k3s_server
+  gather_facts: true
+  roles:
+    - role: k3s_server
+
+- name: Join database and backup workers
+  hosts: k3s_agent
+  gather_facts: true
+  pre_tasks:
+    - name: Read the cluster token from the server host
+      ansible.builtin.set_fact:
+        pet_clinic_k3s_cluster_token: >-
+          {{ hostvars[groups['k3s_server'][0]].pet_clinic_k3s_cluster_token }}
+      no_log: true
+  roles:
+    - role: k3s_agent
+
+- name: Install cluster add-ons and monitoring
+  hosts: k3s_server
+  gather_facts: false
+  roles:
+    - role: k3s_addons
+    - role: monitoring

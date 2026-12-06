@@ -1,0 +1,582 @@
+---
+stages:
+  - validate
+  - test
+  - build
+  - security
+  - infrastructure
+  - bootstrap-dev
+  - deploy-dev
+  - verify-dev
+  - bootstrap-prod
+  - deploy-prod
+  - verify-prod
+  - docs
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+default:
+  interruptible: true
+  tags:
+    - docker
+  retry:
+    max: 1
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+
+variables:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "0"
+  TF_PLUGIN_CACHE_DIR: "$CI_PROJECT_DIR/.terraform-plugin-cache"
+  ANSIBLE_FORCE_COLOR: "true"
+  DOCKER_BUILDKIT: "1"
+  DOCKER_TLS_CERTDIR: "/certs"
+  APP_IMAGE: "$CI_REGISTRY_IMAGE/app:$CI_COMMIT_SHA"
+  BACKUP_IMAGE: "$CI_REGISTRY_IMAGE/backup-tools:$CI_COMMIT_SHA"
+  KUBERNETES_VERSION: "1.31.5"
+  KUBECONFORM_VERSION: "v0.6.7"
+  KUBE_LINTER_VERSION: "0.7.3"
+
+.terraform_image:
+  image:
+    name: hashicorp/terraform:1.10.5
+    entrypoint: [""]
+  cache:
+    key: terraform-provider-cache
+    paths:
+      - .terraform-plugin-cache/
+
+.deploy_image:
+  image:
+    name: alpine/k8s:1.31.5
+    entrypoint: [""]
+
+validate:terraform:
+  extends: .terraform_image
+  stage: validate
+  script:
+    - terraform fmt -check -recursive terraform
+    - |
+      set -euo pipefail
+      for root in terraform/environments/dev terraform/environments/prod terraform/environments/ops; do
+        echo "Validating ${root}"
+        cd "${root}"
+        terraform init -backend=false -input=false
+        terraform validate
+        cd "${CI_PROJECT_DIR}"
+      done
+
+validate:config:
+  stage: validate
+  image: python:3.12-slim
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends git openssh-client
+    - pip install --no-cache-dir -r requirements-ci.txt
+    - cd ansible
+    - ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+  script:
+    - ansible-inventory -i inventories/example/inventory.yml --graph
+    - ansible-inventory -i inventories/example/platform.yml --graph
+    - ansible-playbook -i inventories/example/inventory.yml playbooks/site.yml --syntax-check
+    - ansible-playbook -i inventories/example/inventory.yml playbooks/verify.yml --syntax-check
+    - ansible-playbook -i inventories/example/inventory.yml playbooks/backup-now.yml --syntax-check
+    - ansible-playbook -i inventories/example/inventory.yml playbooks/restore-check.yml --syntax-check
+    - ansible-playbook -i inventories/example/platform.yml playbooks/controller.yml --syntax-check
+    - ansible-playbook -i inventories/example/platform.yml playbooks/proxmox.yml --syntax-check
+    - ansible-playbook -i inventories/example/platform.yml playbooks/network.yml --syntax-check
+    - ansible-playbook -i inventories/example/inventory.yml playbooks/ops-runner.yml --syntax-check
+    - ansible-lint .
+    - cd "${CI_PROJECT_DIR}"
+    - yamllint -c .yamllint .
+
+validate:kubernetes:
+  extends: .deploy_image
+  stage: validate
+  script:
+    - |
+      set -euo pipefail
+      wget -qO- "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+        | tar -xz -C /usr/local/bin kubeconform
+      wget -qO- "https://github.com/stackrox/kube-linter/releases/download/v${KUBE_LINTER_VERSION}/kube-linter-linux.tar.gz" \
+        | tar -xz -C /usr/local/bin kube-linter
+    - kubectl kustomize k8s/overlays/dev > /tmp/dev.yaml
+    - kubectl kustomize k8s/overlays/prod > /tmp/prod.yaml
+    - kubeconform -strict -summary /tmp/dev.yaml
+    - kubeconform -strict -summary /tmp/prod.yaml
+    - kube-linter lint k8s/base
+
+validate:dockerfile:
+  stage: validate
+  image:
+    name: hadolint/hadolint:v2.12.0-debian
+    entrypoint: [""]
+  script:
+    - hadolint --failure-threshold error docker/app/Dockerfile
+    - hadolint --failure-threshold error docker/backup-tools/Dockerfile
+
+validate:secrets:
+  stage: validate
+  image:
+    name: zricethezav/gitleaks:v8.24.0
+    entrypoint: [""]
+  script:
+    - gitleaks detect --source . --redact --verbose --exit-code 1
+
+test:app:
+  stage: test
+  image: maven:3.9.9-eclipse-temurin-17
+  services:
+    - name: docker:27.3.1-dind
+  variables:
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "/certs/client"
+    TESTCONTAINERS_RYUK_DISABLED: "true"
+  before_script:
+    - chmod +x app/mvnw
+  script:
+    - cd app
+    - ./mvnw --batch-mode --no-transfer-progress verify
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - app/target/surefire-reports/TEST-*.xml
+        - app/target/failsafe-reports/TEST-*.xml
+    paths:
+      - app/target/surefire-reports/
+      - app/target/failsafe-reports/
+      - app/target/site/jacoco/
+    expire_in: 30 days
+
+build:images:
+  stage: build
+  image: docker:27.3.1
+  services:
+    - name: docker:27.3.1-dind
+  variables:
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "/certs/client"
+  needs:
+    - job: test:app
+      artifacts: false
+  before_script:
+    - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build --pull --file docker/app/Dockerfile --tag "$APP_IMAGE" .
+    - docker build --pull --file docker/backup-tools/Dockerfile --tag "$BACKUP_IMAGE" docker/backup-tools
+    - docker push "$APP_IMAGE"
+    - docker push "$BACKUP_IMAGE"
+    - docker image inspect "$APP_IMAGE" --format '{{.Id}}' > app-image-digest.txt
+    - docker image inspect "$BACKUP_IMAGE" --format '{{.Id}}' > backup-image-digest.txt
+  artifacts:
+    paths:
+      - app-image-digest.txt
+      - backup-image-digest.txt
+    expire_in: 30 days
+
+security:image:
+  stage: security
+  image:
+    name: aquasec/trivy:0.77.0
+    entrypoint: [""]
+  needs:
+    - build:images
+  variables:
+    TRIVY_USERNAME: "$CI_REGISTRY_USER"
+    TRIVY_PASSWORD: "$CI_REGISTRY_PASSWORD"
+    TRIVY_NO_PROGRESS: "true"
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 1 "$APP_IMAGE"
+    - trivy image --severity HIGH,CRITICAL --exit-code 1 "$BACKUP_IMAGE"
+    - trivy image --format template --template "@contrib/html.tpl" --output trivy-app.html "$APP_IMAGE"
+    - trivy image --format template --template "@contrib/html.tpl" --output trivy-backup.html "$BACKUP_IMAGE"
+  artifacts:
+    when: always
+    paths:
+      - trivy-app.html
+      - trivy-backup.html
+    expire_in: 30 days
+
+security:config:
+  stage: security
+  image:
+    name: aquasec/trivy:0.77.0
+    entrypoint: [""]
+  variables:
+    TRIVY_NO_PROGRESS: "true"
+  script:
+    - trivy config --severity HIGH,CRITICAL --exit-code 1 k8s docker
+
+security:dependencies:
+  stage: security
+  image: maven:3.9.9-eclipse-temurin-17
+  before_script:
+    - chmod +x app/mvnw
+  script:
+    - cd app
+    - >-
+      ./mvnw --batch-mode --no-transfer-progress
+      org.owasp:dependency-check-maven:check
+      -DfailBuildOnCVSS=7
+      -DnvdApiKey="${NVD_API_KEY:-}"
+  artifacts:
+    when: always
+    paths:
+      - app/target/dependency-check-report.html
+      - app/target/dependency-check-report.json
+    expire_in: 30 days
+
+.terraform_plan_base:
+  extends: .terraform_image
+  stage: infrastructure
+  tags:
+    - infra
+  variables:
+    TF_ENV: ""
+    TF_ROOT: ""
+    TF_STATE_NAME: ""
+    TFVARS_FILE: ""
+  before_script:
+    - |
+      set -euo pipefail
+      if [ -n "${TFVARS_FILE}" ]; then
+        cp "${TFVARS_FILE}" "${TF_ROOT}/terraform.tfvars"
+      fi
+      bash scripts/ci-terraform-init.sh
+  script:
+    - cd "${TF_ROOT}"
+    - terraform plan -input=false -out=tfplan
+  artifacts:
+    name: "terraform-plan-${TF_ENV}"
+    paths:
+      - "${TF_ROOT}/tfplan"
+    expire_in: 7 days
+
+plan:dev:
+  extends: .terraform_plan_base
+  variables:
+    TF_ENV: dev
+    TF_ROOT: terraform/environments/dev
+    TF_STATE_NAME: pet-clinic-dev
+    TFVARS_FILE: "$TFVARS_DEV_FILE"
+  environment:
+    name: development/petclinic
+    action: prepare
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+plan:prod:
+  extends: .terraform_plan_base
+  variables:
+    TF_ENV: prod
+    TF_ROOT: terraform/environments/prod
+    TF_STATE_NAME: pet-clinic-prod
+    TFVARS_FILE: "$TFVARS_PROD_FILE"
+  environment:
+    name: production/petclinic
+    action: prepare
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+plan:ops:
+  extends: .terraform_plan_base
+  variables:
+    TF_ENV: ops
+    TF_ROOT: terraform/environments/ops
+    TF_STATE_NAME: pet-clinic-ops
+    TFVARS_FILE: "$TFVARS_OPS_FILE"
+  environment:
+    name: operations/petclinic
+    action: prepare
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+.terraform_apply_base:
+  extends: .terraform_image
+  stage: infrastructure
+  tags:
+    - infra
+  variables:
+    TF_ENV: ""
+    TF_ROOT: ""
+    TF_STATE_NAME: ""
+  before_script:
+    - bash scripts/ci-terraform-init.sh
+  script:
+    - cd "${TF_ROOT}"
+    - terraform apply -input=false tfplan
+    - mkdir -p "${CI_PROJECT_DIR}/ansible/inventories/generated"
+    - |
+      if terraform output -raw ansible_inventory > "${CI_PROJECT_DIR}/ansible/inventories/generated/inventory.yml" 2>/dev/null; then
+        echo "Inventory generated"
+      else
+        rm -f "${CI_PROJECT_DIR}/ansible/inventories/generated/inventory.yml"
+        echo "No ansible_inventory output for ${TF_ENV}; skipping inventory artifact"
+      fi
+  artifacts:
+    paths:
+      - ansible/inventories/generated/inventory.yml
+    expire_in: 1 day
+
+apply:dev:
+  extends: .terraform_apply_base
+  variables:
+    TF_ENV: dev
+    TF_ROOT: terraform/environments/dev
+    TF_STATE_NAME: pet-clinic-dev
+  needs:
+    - job: plan:dev
+      artifacts: true
+  environment:
+    name: development/petclinic
+  resource_group: pet-clinic-dev
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+apply:prod:
+  extends: .terraform_apply_base
+  variables:
+    TF_ENV: prod
+    TF_ROOT: terraform/environments/prod
+    TF_STATE_NAME: pet-clinic-prod
+  needs:
+    - job: plan:prod
+      artifacts: true
+  environment:
+    name: production/petclinic
+  resource_group: pet-clinic-prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+apply:ops:
+  extends: .terraform_apply_base
+  variables:
+    TF_ENV: ops
+    TF_ROOT: terraform/environments/ops
+    TF_STATE_NAME: pet-clinic-ops
+  needs:
+    - job: plan:ops
+      artifacts: true
+  environment:
+    name: operations/petclinic
+  resource_group: pet-clinic-ops
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+.ansible_bootstrap:
+  extends: .deploy_image
+  tags:
+    - infra
+  variables:
+    TARGET_ENV: ""
+    OVERLAY: ""
+  before_script:
+    - mkdir -p "$HOME/.ssh"
+    - chmod 700 "$HOME/.ssh"
+    - |
+      if [ -f "${ANSIBLE_SSH_PRIVATE_KEY:-}" ]; then cp "$ANSIBLE_SSH_PRIVATE_KEY" "$HOME/.ssh/id_ed25519"; else printf '%s\n' "$ANSIBLE_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"; fi
+    - chmod 600 "$HOME/.ssh/id_ed25519"
+
+bootstrap:dev:
+  extends: .ansible_bootstrap
+  stage: bootstrap-dev
+  needs:
+    - job: apply:dev
+      artifacts: true
+  environment:
+    name: development/petclinic
+  resource_group: pet-clinic-dev
+  variables:
+    TARGET_ENV: dev
+  script:
+    - >-
+      ansible-playbook -i ansible/inventories/generated/inventory.yml
+      --private-key "$HOME/.ssh/id_ed25519"
+      ansible/playbooks/site.yml
+      -e "pet_clinic_environment=dev
+      pet_clinic_domain=${PET_CLINIC_DEV_DOMAIN}
+      pet_clinic_grafana_domain=${PET_CLINIC_DEV_GRAFANA_DOMAIN}
+      pet_clinic_letsencrypt_email=${PET_CLINIC_ACME_EMAIL}
+      pet_clinic_admin_cidr=${PET_CLINIC_ADMIN_CIDR}
+      pet_clinic_tls_issuer=letsencrypt-prod
+      pet_clinic_alert_webhook_url=${PET_CLINIC_ALERT_WEBHOOK_URL}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      when: manual
+      allow_failure: true
+
+bootstrap:prod:
+  extends: .ansible_bootstrap
+  stage: bootstrap-prod
+  needs:
+    - job: apply:prod
+      artifacts: true
+  environment:
+    name: production/petclinic
+  resource_group: pet-clinic-prod
+  variables:
+    TARGET_ENV: prod
+  script:
+    - >-
+      ansible-playbook -i ansible/inventories/generated/inventory.yml
+      --private-key "$HOME/.ssh/id_ed25519"
+      ansible/playbooks/site.yml
+      -e "pet_clinic_environment=prod
+      pet_clinic_domain=${PET_CLINIC_PROD_DOMAIN}
+      pet_clinic_grafana_domain=${PET_CLINIC_PROD_GRAFANA_DOMAIN}
+      pet_clinic_letsencrypt_email=${PET_CLINIC_ACME_EMAIL}
+      pet_clinic_admin_cidr=${PET_CLINIC_ADMIN_CIDR}
+      pet_clinic_tls_issuer=letsencrypt-prod
+      pet_clinic_alert_webhook_url=${PET_CLINIC_ALERT_WEBHOOK_URL}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+.deploy_base:
+  extends: .deploy_image
+  tags:
+    - infra
+  before_script:
+    - mkdir -p "$HOME/.kube"
+    - cp "$KUBECONFIG_FILE" "$HOME/.kube/config"
+    - chmod 600 "$HOME/.kube/config"
+    - test -n "$CI_COMMIT_SHA"
+  script:
+    - |
+      set -euo pipefail
+      overlay="$OVERLAY"
+      test -f "${overlay}/sealedsecrets.yaml" || {
+        echo "Missing ${overlay}/sealedsecrets.yaml; run scripts/seal-secrets.sh first." >&2
+        exit 1
+      }
+      kubectl apply -f "${overlay}/sealedsecrets.yaml"
+      cd "${overlay}"
+      kustomize edit set image "registry.gitlab.example.com/group/petclinic/app=$APP_IMAGE"
+      kustomize edit set image "registry.gitlab.example.com/group/petclinic/backup-tools=$BACKUP_IMAGE"
+      kubectl apply -k .
+      kubectl --namespace petclinic rollout status deployment/petclinic --timeout=600s
+      kubectl --namespace petclinic rollout status statefulset/postgres --timeout=600s
+      kubectl --namespace petclinic rollout status deployment/rest-server --timeout=300s
+  artifacts:
+    when: always
+    paths:
+      - "${OVERLAY}/kustomization.yml"
+    expire_in: 7 days
+
+deploy:dev:
+  extends: .deploy_base
+  stage: deploy-dev
+  needs:
+    - job: build:images
+      artifacts: false
+    - job: security:image
+      artifacts: false
+    - job: security:config
+    - job: security:dependencies
+      artifacts: false
+  environment:
+    name: development/petclinic
+  resource_group: pet-clinic-dev
+  variables:
+    OVERLAY: k8s/overlays/dev
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      when: on_success
+
+.verify_base:
+  extends: .deploy_image
+  tags:
+    - infra
+  before_script:
+    - mkdir -p "$HOME/.kube"
+    - cp "$KUBECONFIG_FILE" "$HOME/.kube/config"
+    - chmod 600 "$HOME/.kube/config"
+  script:
+    - test "$(kubectl get nodes --no-headers | awk '$2 == "Ready" {count++} END {print count+0}')" -eq 3
+    - kubectl --namespace petclinic wait --for=condition=available deployment/petclinic --timeout=300s
+    - kubectl --namespace petclinic wait --for=condition=ready pod -l app.kubernetes.io/name=postgres --timeout=300s
+    - kubectl --namespace petclinic get cronjob/petclinic-backup
+    - kubectl --namespace petclinic get cronjob/petclinic-restore-verify
+    - curl --fail --silent --show-error --location "$VERIFY_URL/actuator/health" | grep -q '"status":"UP"'
+
+verify:dev:
+  extends: .verify_base
+  stage: verify-dev
+  needs:
+    - deploy:dev
+  variables:
+    VERIFY_URL: "$PET_CLINIC_DEV_URL"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      when: on_success
+
+deploy:prod:
+  extends: .deploy_base
+  stage: deploy-prod
+  needs:
+    - job: build:images
+      artifacts: false
+    - job: security:image
+      artifacts: false
+    - job: security:config
+    - job: security:dependencies
+      artifacts: false
+  environment:
+    name: production/petclinic
+  resource_group: pet-clinic-prod
+  variables:
+    OVERLAY: k8s/overlays/prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+
+verify:prod:
+  extends: .verify_base
+  stage: verify-prod
+  needs:
+    - deploy:prod
+  variables:
+    VERIFY_URL: "$PET_CLINIC_PROD_URL"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: on_success
+
+docs:build:
+  stage: docs
+  image:
+    name: pandoc/extra:3.6.4
+    entrypoint: [""]
+  script:
+    - sh scripts/build-docs.sh
+  artifacts:
+    name: "pet-clinic-platform-documentation"
+    paths:
+      - dist/pet-clinic-platform.html
+      - dist/pet-clinic-platform.pdf
+    expire_in: 30 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+<!-- APPEND -->

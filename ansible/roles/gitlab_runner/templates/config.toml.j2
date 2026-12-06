@@ -1,0 +1,30 @@
+concurrent = {{ pet_clinic_gitlab_runner_concurrent }}
+check_interval = 0
+shutdown_timeout = 0
+
+[[runners]]
+  name = "{{ pet_clinic_gitlab_runner_name }}"
+  url = "{{ pet_clinic_gitlab_url }}"
+  token = "{{ pet_clinic_gitlab_runner_token }}"
+  executor = "{{ pet_clinic_gitlab_runner_executor }}"
+{% if pet_clinic_gitlab_runner_executor == 'shell' %}
+  shell = "bash"
+{% endif %}
+  [runners.custom_build_dir]
+  [runners.cache]
+    MaxUploadedArchiveSize = 0
+  [runners.cache.s3]
+  [runners.cache.gcs]
+  [runners.cache.azure]
+{% if pet_clinic_gitlab_runner_executor == 'docker' %}
+  [runners.docker]
+    tls_verify = false
+    image = "{{ pet_clinic_gitlab_runner_docker_image }}"
+    privileged = {{ pet_clinic_gitlab_runner_privileged | bool | lower }}
+    disable_entrypoint_overwrite = false
+    oom_kill_disable = false
+    disable_cache = false
+    volumes = {{ pet_clinic_gitlab_runner_docker_volumes | to_json }}
+    shm_size = 0
+    network_mtu = 0
+{% endif %}

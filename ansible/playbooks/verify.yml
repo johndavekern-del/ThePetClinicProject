@@ -1,0 +1,38 @@
+---
+- name: Verify the Pet Clinic k3s environment
+  hosts: k3s_server
+  gather_facts: false
+  tasks:
+    - name: Require three Ready nodes
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          count="$(kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml get nodes \
+            --selector='!node-role.kubernetes.io/master' \
+            -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' \
+            | grep -c '^True$')"
+          test "${count}" -eq 3
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Require the application and database rollouts
+      ansible.builtin.command:
+        cmd: >-
+          kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml --namespace petclinic
+          rollout status {{ item.kind }}/{{ item.name }} --timeout=300s
+      loop:
+        - { kind: deployment, name: petclinic }
+        - { kind: statefulset, name: postgres }
+        - { kind: deployment, name: rest-server }
+      changed_when: false
+
+    - name: Require a valid application health response
+      ansible.builtin.uri:
+        url: "https://{{ pet_clinic_domain }}/actuator/health"
+        status_code: 200
+        validate_certs: true
+      retries: 12
+      delay: 10
+      register: health
+      until: health.status == 200

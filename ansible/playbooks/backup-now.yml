@@ -1,0 +1,25 @@
+---
+- name: Start an on-demand Pet Clinic backup
+  hosts: k3s_server
+  gather_facts: false
+  tasks:
+    - name: Remove a previous on-demand backup Job when present
+      ansible.builtin.command:
+        cmd: >-
+          kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml --namespace petclinic
+          delete job petclinic-backup-manual --ignore-not-found=true
+      changed_when: true
+
+    - name: Create a one-off Job from the backup CronJob
+      ansible.builtin.command:
+        cmd: >-
+          kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml --namespace petclinic
+          create job petclinic-backup-manual --from=cronjob/petclinic-backup
+      changed_when: true
+
+    - name: Wait for the backup Job
+      ansible.builtin.command:
+        cmd: >-
+          kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml --namespace petclinic
+          wait --for=condition=complete job/petclinic-backup-manual --timeout=1800s
+      changed_when: false

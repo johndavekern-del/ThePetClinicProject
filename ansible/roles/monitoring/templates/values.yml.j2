@@ -1,0 +1,87 @@
+grafana:
+  enabled: true
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  nodeSelector:
+    workload: web
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: "{{ pet_clinic_grafana_storage }}"
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: "{{ pet_clinic_tls_issuer }}"
+      nginx.ingress.kubernetes.io/whitelist-source-range: "{{ pet_clinic_admin_cidr }}"
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    hosts:
+      - "{{ pet_clinic_grafana_domain }}"
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - "{{ pet_clinic_grafana_domain }}"
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL
+
+prometheus:
+  prometheusSpec:
+    nodeSelector:
+      workload: web
+    retention: 15d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorNamespaceSelector: {}
+    ruleSelectorNilUsesHelmValues: false
+    ruleNamespaceSelector: {}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: "{{ pet_clinic_prometheus_storage }}"
+
+alertmanager:
+  alertmanagerSpec:
+    nodeSelector:
+      workload: web
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: "{{ pet_clinic_alertmanager_storage }}"
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      group_by: ["alertname", "namespace"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      receiver: "{{ 'petclinic-webhook' if pet_clinic_alert_webhook_url | length > 0 else 'null' }}"
+    receivers:
+      - name: "null"
+{% if pet_clinic_alert_webhook_url | length > 0 %}
+      - name: petclinic-webhook
+        webhook_configs:
+          - url: "{{ pet_clinic_alert_webhook_url }}"
+            send_resolved: true
+{% endif %}
+
+kubeStateMetrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true
+
+prometheusOperator:
+  nodeSelector:
+    workload: web
