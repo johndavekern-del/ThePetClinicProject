@@ -6,7 +6,7 @@ project: Pet Clinic V1
 phase: climbing
 progress: 8/70
 started: 2026-12-02T11:12:51+01:00
-updated: 2026-12-07T11:45:00+01:00
+updated: 2026-12-07T23:53:21+01:00
 principal_stated_goal: "plan me the project in a step by step guide to finish the work. The expectations likes everything automated with a proxmox ve and ansible playbooks to showcase the buildup on a vps server the proxmox and deploy the servers needed for this project on a other VPS running ubuntu and tell me exactly when and of what i should take screenshots to demonstrate my work ... the showcase is the most important part"
 principal_stated_goal_source: prompt
 principal_stated_goal_signal: 2
@@ -205,7 +205,7 @@ Reach: `http://localhost:8080` → PetClinic home page after `bash scripts/local
 
 - [ ] ISC-51: A k3d development configuration and local up/ready/down scripts exist.
 - [ ] ISC-52: A full local harness pass deploys the cluster, serves PetClinic, captures evidence, and tears down only what it launched.
-- [ ] ISC-53: Four version-controlled SVG drawings cover application components, CI/CD, Proxmox infrastructure, and Kubernetes architecture.
+- [ ] ISC-53: Five version-controlled SVG drawings cover application components, CI/CD, Proxmox infrastructure, Kubernetes architecture, and the two-VPS buildup map.
 - [ ] ISC-54: README, architecture, environments, deployment, testing, security, monitoring, backup/restore, DR, rollback, and traceability documents exist.
 - [ ] ISC-55: Compose and Caddy are documented only as historical or local tooling, never as an active workload deployment path.
 - [ ] ISC-56: The static repository validator passes across structure, secrets, Kubernetes, Terraform, and CI checks.
@@ -291,7 +291,7 @@ Why: The principal's approved showcase adds one Ubuntu VPS and makes the evidenc
 | ISC-50 | bash | Recovery material and off-site exception are documented | all items present | `bash scripts/check-isc.sh ISC-50` | derived: recoverability |
 | ISC-51 | bash | k3d config and local scripts exist | all files present | `bash scripts/check-isc.sh ISC-51` | literal |
 | ISC-52 | bash | Local harness completes and preserves evidence | exit 0 | `bash scripts/check-isc.sh ISC-52` | derived: local-proof |
-| ISC-53 | bash | Four architecture SVGs exist and are non-empty | exactly 4 | `bash scripts/check-isc.sh ISC-53` | literal |
+| ISC-53 | bash | Five architecture SVGs exist and are non-empty | exactly 5 | `bash scripts/check-isc.sh ISC-53` | literal |
 | ISC-54 | bash | Required documentation set exists | all files present | `bash scripts/check-isc.sh ISC-54` | literal |
 | ISC-55 | bash | Compose and Caddy are historical only | 0 active deployment matches | `bash scripts/check-isc.sh ISC-55` | derived: single-runtime |
 | ISC-56 | bash | Static repository validator passes | exit 0 | `bash scripts/check-isc.sh ISC-56` | literal |

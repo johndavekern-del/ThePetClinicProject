@@ -347,8 +347,8 @@ case "${isc}" in
     ;;
   ISC-53)
     count="$(find docs/diagrams -maxdepth 1 -type f -name '*.svg' -size +200c | wc -l | tr -d ' ')"
-    test "${count}" -eq 4 || fail "expected four non-empty SVGs, found ${count}"
-    pass "four architecture drawings exist"
+    test "${count}" -eq 5 || fail "expected five non-empty SVGs, found ${count}"
+    pass "five architecture drawings exist"
     ;;
   ISC-54)
     for path in README.md docs/architecture.md docs/environments.md docs/deployment-guide.md docs/testing.md docs/security.md docs/monitoring.md docs/backup-restore.md docs/disaster-recovery.md docs/rollback.md docs/requirements-traceability.md docs/two-vps-showcase-plan.md; do file_nonempty "${path}"; done

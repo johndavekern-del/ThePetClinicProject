@@ -6,6 +6,8 @@ This is the execution and evidence guide for the approved two-VPS topology. Prox
 
 The showcase is complete only when the infrastructure, pipeline, application, monitoring, backup, restore, and rollback claims are supported by raw logs and screenshots tied to a Git commit and pipeline.
 
+![Two-VPS buildup map](diagrams/buildup.svg)
+
 ## Delivery boundary
 
 One-time actions remain explicit:

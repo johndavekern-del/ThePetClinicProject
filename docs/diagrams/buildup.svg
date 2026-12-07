@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1040" viewBox="0 0 1600 1040" role="img" aria-labelledby="title desc">
+  <title id="title">Pet Clinic V1.2 two-VPS buildup</title>
+  <desc id="desc">A numbered build sequence from GitLab through the Ubuntu controller and Proxmox to seven VMs, two k3s clusters, public edge routing, encrypted off-site backup, and evidence capture.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#31538f"/></marker>
+    <style>
+      .title{font:700 30px Segoe UI,Arial,sans-serif;fill:#10213f}
+      .sub{font:15px Segoe UI,Arial,sans-serif;fill:#53627a}
+      .h{font:700 16px Segoe UI,Arial,sans-serif;fill:#172b4d}
+      .h2{font:700 18px Segoe UI,Arial,sans-serif;fill:#172b4d}
+      .h3{font:700 14px Segoe UI,Arial,sans-serif;fill:#172b4d}
+      .t{font:12px Segoe UI,Arial,sans-serif;fill:#44546a}
+      .micro{font:11.5px Segoe UI,Arial,sans-serif;fill:#53627a}
+      .vlanh{font:700 12.5px Segoe UI,Arial,sans-serif;fill:#31538f}
+      .panel{fill:#fff;stroke:#24477b;stroke-width:3}
+      .card{stroke:#31538f;stroke-width:2}
+      .step{fill:#eef4ff;stroke:#b9cbe8;stroke-width:1.5}
+      .blue{fill:#e4efff}.green{fill:#e7f7ed}.amber{fill:#fff4d9}.purple{fill:#f0e8ff}.grey{fill:#f4f7fb}.ubuntu{fill:#eef7ff}.vlan{fill:#f7faff;stroke:#6e83a5;stroke-width:1.5;stroke-dasharray:7 6}
+      .line{stroke:#31538f;stroke-width:2.4;fill:none;marker-end:url(#arrow)}
+      .num{fill:#31538f}
+      .numtext{font:700 14px Segoe UI,Arial,sans-serif;fill:#fff;text-anchor:middle}
+      .legend{font:12px Segoe UI,Arial,sans-serif;fill:#44546a}
+    </style>
+  </defs>
+  <rect width="1600" height="1040" fill="#f4f7fc"/>
+  <text x="48" y="48" class="title">Pet Clinic V1.2 — two-VPS buildup</text>
+  <text x="48" y="76" class="sub">One controlled path from a Git commit to two verified k3s environments, an encrypted off-site copy, and a screenshot-ready showcase</text>
+
+  <rect x="48" y="112" width="520" height="856" rx="18" class="panel"/>
+  <text x="72" y="148" class="h2">BUILD SEQUENCE</text>
+  <text x="72" y="172" class="micro">Each stage produces the input the next stage needs.</text>
+
+  <rect x="72" y="196" width="472" height="78" rx="12" class="step"/>
+  <circle cx="96" cy="235" r="16" class="num"/><text x="96" y="240" class="numtext">1</text>
+  <text x="124" y="224" class="h">GitLab source and runners</text>
+  <text x="124" y="244" class="t">Private project · registry · protected dev/main · approval rule</text>
+  <text x="124" y="261" class="micro">infra runner on Ubuntu + docker runner on VM101</text>
+
+  <rect x="72" y="286" width="472" height="78" rx="12" class="step"/>
+  <circle cx="96" cy="325" r="16" class="num"/><text x="96" y="330" class="numtext">2</text>
+  <text x="124" y="314" class="h">Ubuntu controller</text>
+  <text x="124" y="334" class="t">Terraform · Ansible · kubectl · Helm · Kustomize · Kubeseal</text>
+  <text x="124" y="351" class="micro">Pinned toolchain · infra runner · evidence capture</text>
+
+  <rect x="72" y="376" width="472" height="78" rx="12" class="step"/>
+  <circle cx="96" cy="415" r="16" class="num"/><text x="96" y="420" class="numtext">3</text>
+  <text x="124" y="404" class="h">Proxmox preparation</text>
+  <text x="124" y="424" class="t">Verify /dev/kvm · create pools · least-privilege API identity</text>
+  <text x="124" y="441" class="micro">Build cloud-init template 9000</text>
+
+  <rect x="72" y="466" width="472" height="78" rx="12" class="step"/>
+  <circle cx="96" cy="505" r="16" class="num"/><text x="96" y="510" class="numtext">4</text>
+  <text x="124" y="494" class="h">Terraform creates seven VMs</text>
+  <text x="124" y="514" class="t">VM101 ops · VM201–203 development · VM301–303 production</text>
+  <text x="124" y="531" class="micro">Three VLANs · static addresses · separate state and credentials</text>
+
+  <rect x="72" y="556" width="472" height="78" rx="12" class="step"/>
+  <circle cx="96" cy="595" r="16" class="num"/><text x="96" y="600" class="numtext">5</text>
+  <text x="124" y="584" class="h">k3s and Cilium</text>
+  <text x="124" y="604" class="t">Three-node dev and prod · flannel and kube-router disabled</text>
+  <text x="124" y="621" class="micro">Cilium provides CNI and default-deny NetworkPolicy</text>
+
+  <rect x="72" y="646" width="472" height="78" rx="12" class="step"/>
+  <circle cx="96" cy="685" r="16" class="num"/><text x="96" y="690" class="numtext">6</text>
+  <text x="124" y="674" class="h">GitLab CI/CD delivery</text>
+  <text x="124" y="694" class="t">Build, test, scan, publish by commit SHA · deploy development</text>
+  <text x="124" y="711" class="micro">Production waits for protected approval of the tested SHA</text>
+
+  <rect x="72" y="736" width="472" height="78" rx="12" class="step"/>
+  <circle cx="96" cy="775" r="16" class="num"/><text x="96" y="780" class="numtext">7</text>
+  <text x="124" y="764" class="h">Public edge, private path, backups</text>
+  <text x="124" y="784" class="t">HAProxy Host/SNI · WireGuard · off-site restic copy</text>
+  <text x="124" y="801" class="micro">Only 80/443 public · PostgreSQL and monitoring stay private</text>
+
+  <rect x="72" y="826" width="472" height="78" rx="12" class="step"/>
+  <circle cx="96" cy="865" r="16" class="num"/><text x="96" y="870" class="numtext">8</text>
+  <text x="124" y="854" class="h">Evidence and restore proof</text>
+  <text x="124" y="874" class="t">Screenshots · logs · pipeline IDs · rollback timing</text>
+  <text x="124" y="891" class="micro">A live backup restores to a readable PetClinic database</text>
+
+  <rect x="600" y="112" width="952" height="856" rx="18" class="panel"/>
+  <text x="624" y="148" class="h2">RESULTING TWO-VPS TOPOLOGY</text>
+  <text x="624" y="172" class="micro">Ubuntu controls and routes; Proxmox hosts the seven VMs.</text>
+
+  <rect x="624" y="196" width="904" height="230" rx="14" class="card ubuntu"/>
+  <text x="648" y="224" class="h">UBUNTU VPS · CONTROL AND PUBLIC EDGE</text>
+  <text x="648" y="246" class="micro">4 vCPU · 8 GiB · 100 GiB OS/build · off-site backup capacity</text>
+
+  <rect x="648" y="262" width="416" height="142" rx="10" class="card blue"/>
+  <text x="668" y="288" class="h3">AUTOMATION CONTROLLER</text>
+  <text x="668" y="312" class="t">Terraform · Ansible · kubectl · Helm</text>
+  <text x="668" y="334" class="t">Kustomize · Kubeseal · evidence capture</text>
+  <text x="668" y="356" class="t">infra GitLab runner · 10.77.0.1</text>
+  <text x="668" y="386" class="micro">Drives Proxmox over WireGuard</text>
+
+  <rect x="1080" y="262" width="424" height="64" rx="10" class="card green"/>
+  <text x="1100" y="284" class="h3">HAPROXY PUBLIC EDGE · :80 / :443</text>
+  <text x="1100" y="306" class="t">HTTP by Host · HTTPS by TLS SNI · no app TLS termination</text>
+
+  <rect x="1080" y="336" width="202" height="68" rx="10" class="card purple"/>
+  <text x="1098" y="360" class="h3">WIREGUARD HUB</text>
+  <text x="1098" y="382" class="t">10.77.0.1 · 51820/UDP</text>
+
+  <rect x="1298" y="336" width="206" height="68" rx="10" class="card amber"/>
+  <text x="1316" y="360" class="h3">OFF-SITE RESTIC</text>
+  <text x="1316" y="382" class="t">:8000 · encrypted copy</text>
+
+  <path d="M1076 426 V448" class="line"/>
+  <text x="1092" y="443" class="micro">WireGuard tunnel · 10.77.0.0/24</text>
+
+  <rect x="624" y="456" width="904" height="490" rx="14" class="card grey"/>
+  <text x="648" y="486" class="h">PROXMOX VE · VIRTUALIZATION HOST</text>
+  <text x="648" y="508" class="micro">KVM verified · pools · template 9000 · private 10.77.0.2</text>
+
+  <rect x="648" y="526" width="250" height="340" rx="12" class="vlan"/>
+  <text x="666" y="552" class="vlanh">VLAN 10 · MANAGEMENT</text>
+  <text x="666" y="572" class="micro">10.10.0.0/24 · gateway .1</text>
+  <rect x="664" y="588" width="218" height="112" rx="10" class="card purple"/>
+  <text x="682" y="612" class="h3">VM101 · OPS RUNNER</text>
+  <text x="682" y="634" class="t">docker runner · build/test</text>
+  <text x="682" y="654" class="t">2 vCPU · 4 GiB · 80 GiB</text>
+  <text x="682" y="674" class="micro">GitLab docker tag</text>
+  <rect x="664" y="714" width="218" height="96" rx="10" class="card grey"/>
+  <text x="682" y="738" class="h3">ADMIN BOUNDARY</text>
+  <text x="682" y="760" class="t">SSH: admin CIDR / WG</text>
+  <text x="682" y="780" class="t">Proxmox API: private</text>
+
+  <rect x="914" y="526" width="280" height="340" rx="12" class="vlan"/>
+  <text x="932" y="552" class="vlanh">VLAN 20 · DEVELOPMENT</text>
+  <text x="932" y="572" class="micro">10.20.10.0/24 · gateway .1</text>
+  <rect x="930" y="588" width="248" height="76" rx="10" class="card blue"/>
+  <text x="948" y="612" class="h3">VM201 · dev-web</text>
+  <text x="948" y="634" class="t">k3s server · ingress · app</text>
+  <text x="948" y="654" class="micro">10.20.10.11 · 2 vCPU / 4 GiB</text>
+  <rect x="930" y="674" width="248" height="76" rx="10" class="card blue"/>
+  <text x="948" y="698" class="h3">VM202 · dev-database</text>
+  <text x="948" y="720" class="t">PostgreSQL · 10 GiB PVC</text>
+  <text x="948" y="740" class="micro">10.20.10.12 · 2 vCPU / 4 GiB</text>
+  <rect x="930" y="760" width="248" height="76" rx="10" class="card blue"/>
+  <text x="948" y="784" class="h3">VM203 · dev-backup</text>
+  <text x="948" y="806" class="t">rest-server · off-site copy</text>
+  <text x="948" y="826" class="micro">10.20.10.13 · 1 vCPU / 2 GiB</text>
+  <text x="932" y="850" class="micro">dev app + Grafana · Let’s Encrypt</text>
+
+  <rect x="1210" y="526" width="294" height="340" rx="12" class="vlan"/>
+  <text x="1228" y="552" class="vlanh">VLAN 30 · PRODUCTION</text>
+  <text x="1228" y="572" class="micro">10.30.10.0/24 · gateway .1</text>
+  <rect x="1226" y="588" width="262" height="76" rx="10" class="card green"/>
+  <text x="1244" y="612" class="h3">VM301 · prod-web</text>
+  <text x="1244" y="634" class="t">k3s server · ingress · 2 replicas</text>
+  <text x="1244" y="654" class="micro">10.30.10.11 · 4 vCPU / 8 GiB</text>
+  <rect x="1226" y="674" width="262" height="76" rx="10" class="card green"/>
+  <text x="1244" y="698" class="h3">VM302 · prod-database</text>
+  <text x="1244" y="720" class="t">PostgreSQL · 30 GiB PVC</text>
+  <text x="1244" y="740" class="micro">10.30.10.12 · 4 vCPU / 8 GiB</text>
+  <rect x="1226" y="760" width="262" height="76" rx="10" class="card green"/>
+  <text x="1244" y="784" class="h3">VM303 · prod-backup</text>
+  <text x="1244" y="806" class="t">rest-server · off-site copy</text>
+  <text x="1244" y="826" class="micro">10.30.10.13 · 2 vCPU / 4 GiB</text>
+  <text x="1228" y="850" class="micro">prod app + Grafana · approval gate</text>
+
+  <text x="648" y="926" class="micro">Guest capacity: 17 vCPU · 34 GiB RAM · 450 GiB disk, before Proxmox overhead · one Proxmox host is not high availability.</text>
+
+  <text x="48" y="998" class="legend">PUBLIC: browser → DNS → Ubuntu :80/:443 → HAProxy SNI → WireGuard → selected web VM.</text>
+  <text x="48" y="1018" class="legend">PRIVATE: GitLab → infra/docker runners → Terraform/Ansible → Proxmox API; backups → off-site restic; PostgreSQL and monitoring stay in-cluster.</text>
+
+
+</svg>

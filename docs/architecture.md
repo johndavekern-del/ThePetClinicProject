@@ -6,6 +6,8 @@ Pet Clinic V1 uses Kubernetes as the only workload deployment mechanism. Docker 
 
 The live showcase separates control from virtualization. An Ubuntu VPS runs Terraform, Ansible, the `infra` GitLab runner, HAProxy, WireGuard, and the encrypted off-site restic service. A separate Proxmox VPS hosts VM101 and the six environment VMs. Proxmox management, PostgreSQL, rest-server, Prometheus, and Alertmanager are reachable only through the private path.
 
+![Two-VPS buildup map](diagrams/buildup.svg)
+
 ![Application architecture](diagrams/application.svg)
 
 ## Application components
