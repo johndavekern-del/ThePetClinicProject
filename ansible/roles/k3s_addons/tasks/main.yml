@@ -38,6 +38,7 @@
     name: "{{ item.name }}"
     repo_url: "{{ item.url }}"
   loop:
+    - { name: cilium, url: https://helm.cilium.io }
     - { name: ingress-nginx, url: https://kubernetes.github.io/ingress-nginx }
     - { name: jetstack, url: https://charts.jetstack.io }
     - { name: prometheus-community, url: https://prometheus-community.github.io/helm-charts }
@@ -45,6 +46,35 @@
 - name: Update Helm repositories
   ansible.builtin.command:
     cmd: helm repo update
+  changed_when: false
+
+- name: Install or upgrade Cilium as the cluster CNI and policy engine
+  kubernetes.core.helm:
+    name: cilium
+    chart_ref: cilium/cilium
+    chart_version: "{{ pet_clinic_cilium_chart_version }}"
+    release_namespace: kube-system
+    kubeconfig: "{{ pet_clinic_kubeconfig }}"
+    values_files:
+      - "{{ playbook_dir }}/../../k8s/cilium/values.yml"
+    wait: true
+    wait_timeout: 600
+
+- name: Wait for the Cilium dataplane and operator
+  ansible.builtin.command:
+    cmd: >-
+      kubectl --kubeconfig {{ pet_clinic_kubeconfig }} --namespace kube-system
+      rollout status {{ item }} --timeout=600s
+  loop:
+    - daemonset/cilium
+    - deployment/cilium-operator
+  changed_when: false
+
+- name: Wait for every node to become Ready under Cilium
+  ansible.builtin.command:
+    cmd: >-
+      kubectl --kubeconfig {{ pet_clinic_kubeconfig }} wait --for=condition=Ready
+      nodes --all --timeout=300s
   changed_when: false
 
 - name: Install or upgrade ingress-nginx on the web node

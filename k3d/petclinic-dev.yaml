@@ -10,7 +10,9 @@ kubeAPI:
 image: rancher/k3s:v1.31.5-k3s1
 options:
   k3d:
-    wait: true
+    # Nodes stay NotReady until Cilium is installed, so the harness waits for
+    # the API and the Cilium rollout instead of k3d's node-readiness gate.
+    wait: false
     timeout: 300s
     disableImageVolume: false
     disableRollback: true
@@ -20,6 +22,12 @@ options:
         nodeFilters:
           - server:*
       - arg: --disable=servicelb
+        nodeFilters:
+          - server:*
+      - arg: --flannel-backend=none
+        nodeFilters:
+          - server:*
+      - arg: --disable-network-policy
         nodeFilters:
           - server:*
       - arg: --write-kubeconfig-mode=600

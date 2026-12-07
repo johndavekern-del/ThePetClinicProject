@@ -5,6 +5,7 @@ pet_clinic_k3s_version: v1.31.5+k3s1
 pet_clinic_k3s_api_port: 6443
 pet_clinic_kubelet_port: 10250
 pet_clinic_vxlan_port: 8472
+pet_clinic_cilium_health_port: 4240
 pet_clinic_web_ports:
   - 80
   - 443

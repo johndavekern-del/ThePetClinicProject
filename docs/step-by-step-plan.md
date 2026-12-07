@@ -193,6 +193,8 @@ bash scripts/local-up.sh
 bash scripts/local-ready.sh
 ```
 
+The harness creates the k3d cluster with flannel and kube-router disabled, installs pinned Cilium, and runs the backup plus full restore gate. A pass writes `.harness/evidence/local-pass.txt`.
+
 Inspect the cluster:
 
 ```powershell

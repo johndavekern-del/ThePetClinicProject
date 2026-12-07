@@ -50,7 +50,9 @@ These are planning defaults. Verify free Proxmox capacity and non-overlapping ad
 | 8000/tcp | Private VLANs over WireGuard | Ubuntu off-site rest-server | Encrypted backup copy |
 | 6443/tcp | Admin CIDR and agents | Web VM | Kubernetes API |
 | 10250/tcp | Cluster nodes | Cluster nodes | Kubelet |
-| 8472/udp | Cluster nodes | Cluster nodes | VXLAN |
+| 8472/udp | Cluster nodes | Cluster nodes | Cilium VXLAN |
+| 4240/tcp | Cluster nodes | Cluster nodes | Cilium health probes |
+| ICMP | Cluster nodes | Cluster nodes | Cilium health checks |
 | 80/443/tcp | Approved clients | Web VM | HTTPS ingress |
 
 PostgreSQL, rest-server, Prometheus, Grafana, and Alertmanager expose no host ports. Services are ClusterIP or reachable through ingress with authentication.

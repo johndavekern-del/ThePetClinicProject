@@ -14,8 +14,8 @@
 | HTTPS | ingress-nginx and cert-manager | Live TLS certificate and verify job |
 | RBAC | Non-token-mounting ServiceAccount with get-one-ConfigMap Role | `k8s/base/app-rbac.yml` |
 | Runtime hardening | Non-root UID, seccomp, read-only root, dropped capabilities, resource limits | Deployment/StatefulSet manifests |
-| Network segmentation | Default-deny NetworkPolicies and explicit flows | `k8s/base/network-policies.yml` |
-| Host firewall | UFW permits SSH, API, kubelet, VXLAN, and web ports only | Common Ansible role |
+| Network segmentation | Cilium enforces default-deny NetworkPolicies and explicit flows | `k8s/base/network-policies.yml`, `k8s/cilium/values.yml` |
+| Host firewall | UFW permits SSH, API, kubelet, Cilium VXLAN and health probes, and web ports only | Common Ansible role |
 | SSH host verification | Managed known-first-use with `StrictHostKeyChecking=accept-new` and persistent known hosts | Ansible inventory and CI |
 
 ## Identity and access

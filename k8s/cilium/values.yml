@@ -1,0 +1,12 @@
+# Cilium replaces k3s's embedded flannel and kube-router policy controller.
+# Kube-router silently stops programming pods created after an initial policy
+# sync in a fresh namespace, which blocks backup Jobs from reaching PostgreSQL.
+# This values file is shared by the local k3d harness and the Ansible add-ons role.
+kubeProxyReplacement: false
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList:
+      - 10.42.0.0/16
+operator:
+  replicas: 1

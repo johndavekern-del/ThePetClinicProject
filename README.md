@@ -11,7 +11,7 @@ The showcase topology uses two VPSs: Proxmox hosts all seven VMs, while an Ubunt
 - A pinned Spring PetClinic source tree under `app/`, with Maven tests and a PostgreSQL Testcontainers integration test.
 - Multi-stage application and backup-tools images built from reviewed local source.
 - Seven Terraform-managed Proxmox VMs: one operations runner and three VMs in both development and production.
-- Ansible platform bootstrap for the Ubuntu controller, Proxmox pools/template, WireGuard, HAProxy edge, GitLab runners, hardened Debian nodes, two k3s clusters, ingress-nginx, cert-manager, Sealed Secrets, Prometheus, Grafana, and Alertmanager.
+- Ansible platform bootstrap for the Ubuntu controller, Proxmox pools/template, WireGuard, HAProxy edge, GitLab runners, hardened Debian nodes, two k3s clusters, Cilium CNI and NetworkPolicy enforcement, ingress-nginx, cert-manager, Sealed Secrets, Prometheus, Grafana, and Alertmanager.
 - Kustomize base resources plus development, production, and local overlays.
 - A GitLab pipeline with `infra` and `docker` runner routing, tests, image scans, dependency and secret scans, saved Terraform plans, immutable deployment images, rollout verification, and protected production approval.
 - Encrypted restic backups with an optional off-site encrypted copy, a scheduled full logical restore validation, and documented disaster recovery and rollback procedures.
@@ -48,6 +48,7 @@ k8s/overlays/dev/            Development patches
 k8s/overlays/prod/           Production patches
 k8s/overlays/local/          Local harness patches
 k8s/bootstrap/               Issuers and secret-sealing contract
+k8s/cilium/                  Shared Cilium CNI and policy values
 k8s/monitoring/              ServiceMonitors, alerts, dashboard, Pushgateway
 terraform/modules/           Reusable Proxmox VM module
 terraform/environments/      ops, dev, and prod roots
@@ -67,7 +68,7 @@ Requirements: Docker, k3d, kubectl, Helm, and OpenSSL.
 bash scripts/local-up.sh
 ```
 
-The harness creates a one-server/two-agent k3d cluster, builds and imports both images, creates ephemeral local Secrets, deploys the local overlay, and exposes PetClinic at `http://localhost:8080`. Evidence is written to `.harness/evidence/`.
+The harness creates a one-server/two-agent k3d cluster with flannel and kube-router disabled, installs pinned Cilium 1.20.5, builds and imports both images, creates ephemeral local Secrets, deploys the local overlay and Pushgateway, and exposes PetClinic at `http://localhost:8080`. It then proves a restic backup and a full logical restore. Evidence is written to `.harness/evidence/`.
 
 ```bash
 bash scripts/local-ready.sh

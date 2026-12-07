@@ -4,9 +4,9 @@ task: "Build the PetClinic Proxmox k3s delivery platform"
 slug: 20261202-111251_pet-clinic-v1-platform
 project: Pet Clinic V1
 phase: climbing
-progress: 7/69
+progress: 8/70
 started: 2026-12-02T11:12:51+01:00
-updated: 2026-12-06T00:00:00+01:00
+updated: 2026-12-07T11:45:00+01:00
 principal_stated_goal: "plan me the project in a step by step guide to finish the work. The expectations likes everything automated with a proxmox ve and ansible playbooks to showcase the buildup on a vps server the proxmox and deploy the servers needed for this project on a other VPS running ubuntu and tell me exactly when and of what i should take screenshots to demonstrate my work ... the showcase is the most important part"
 principal_stated_goal_source: prompt
 principal_stated_goal_signal: 2
@@ -163,7 +163,7 @@ Why: Ansible turns clean VMs into a labelled cluster with a minimal exposed surf
 
 - [ ] ISC-33: Ansible provides common, k3s_server, k3s_agent, k3s_addons, and monitoring roles.
 - [ ] ISC-34: The active site play installs k3s rather than Docker Compose workloads.
-- [ ] ISC-35: Firewall rules expose only SSH, Kubernetes control, node-to-node VXLAN, and web 80/443.
+- [ ] ISC-35: Firewall rules expose only SSH, Kubernetes control, node-to-node Cilium VXLAN and health probes, and web 80/443.
 - [ ] ISC-36: Playbooks and roles pass Ansible syntax and lint checks.
 - [ ] ISC-37: k3s server flags disable Traefik and ServiceLB, while ingress-nginx receives a web-node placement and host-network configuration.
 
@@ -232,6 +232,7 @@ Why: The principal's approved showcase adds one Ubuntu VPS and makes the evidenc
 - [x] ISC-67: Backup jobs copy encrypted restic snapshots to an off-site rest-server on the Ubuntu VPS with separate credentials.
 - [x] ISC-68: Redacted evidence capture and an exact screenshot register cover each live demonstration checkpoint.
 - [x] ISC-69: CI jobs are routed to `infra` and `docker` runners, and bootstrap stages precede deployment.
+- [x] ISC-70: k3s runs Cilium as its CNI and NetworkPolicy engine with flannel and the embedded kube-router policy controller disabled, so newly created backup pods are admitted by policy.
 
 ## Test Strategy
 
@@ -307,6 +308,7 @@ Why: The principal's approved showcase adds one Ubuntu VPS and makes the evidenc
 | ISC-67 | bash | Backup copies to a separate encrypted off-site repository | exit 0 | `bash scripts/check-isc.sh ISC-67` | derived: recoverability |
 | ISC-68 | bash | Evidence capture and screenshot register exist | exit 0 | `bash scripts/check-isc.sh ISC-68` | derived: evidence |
 | ISC-69 | bash | CI runner routing and bootstrap stage ordering are explicit | exit 0 | `bash scripts/check-isc.sh ISC-69` | derived: controlled-delivery |
+| ISC-70 | bash | Cilium replaces flannel and kube-router for CNI and policy | exit 0 and new backup pod reaches PostgreSQL | `bash scripts/check-isc.sh ISC-70` and `bash scripts/local-up.sh` | derived: network-isolation |
 
 ## Harness
 
@@ -343,6 +345,7 @@ teardown: bash scripts/local-down.sh
 - 2026-12-06: VM101 remains the privileged Docker build/test runner. The Ubuntu runner uses the shell executor for infrastructure, deployment, and verification jobs.
 - 2026-12-06: Public HTTP/HTTPS terminates at HAProxy on Ubuntu. HTTPS is passed through by SNI so cert-manager and ingress-nginx remain authoritative inside each cluster.
 - 2026-12-06: The first environment bootstrap is intentionally explicit. Repeatable delivery is automated after cluster bootstrap, while secret enrollment and production approval remain human gates.
+- 2026-12-07: k3s's embedded kube-router policy controller silently stops programming pods created after an initial policy sync in a fresh namespace (upstream k3s issue #15039). This rejected every new backup pod with `ECONNREFUSED` while pre-existing application connections stayed alive. Reproduced under k3s v1.31.5, including after a full controller restart and with namespace-level and pod-level peers. Cilium 1.20.5 replaces flannel and kube-router; kube-proxy remains in place.
 
 ## Verification
 
@@ -351,6 +354,11 @@ teardown: bash scripts/local-down.sh
 - 2026-12-06: Terraform `fmt -check -recursive` — exit 0; `init -backend=false` and `validate` — exit 0 for ops, dev, and prod.
 - 2026-12-06: Docker `python:3.12-slim` validation — Ansible syntax checks PASS; ansible-lint PASS on 51 files; yamllint exit 0 with document-start warnings only.
 - 2026-12-06: Fixed pre-existing `cacheable` placement in the k3s server role and invalid HTML marker in `.gitlab-ci.yml`.
+- 2026-12-07: Reproduced the backup failure with `pg_dump` from a backup-labelled pod: `Connection refused` from 10.42.2.4 while the existing application connection stayed healthy. Node iptables showed no `KUBE-POD-FW` chain for the new pod, matching k3s issue #15039.
+- 2026-12-07: `bash scripts/check-isc.sh ISC-70` — PASS; `bash scripts/validate.sh` — PASS.
+- 2026-12-07: Fresh three-node k3d harness with flannel/kube-router disabled and Cilium 1.20.5 — all nodes Ready; Cilium DaemonSet 3/3; application, PostgreSQL, rest-server, and Pushgateway Ready.
+- 2026-12-07: `bash scripts/local-up.sh` — PASS end to end. Backup log shows `snapshot 5e5bea9f saved` and `processed 1 files, 14.316 KiB`; restore log shows `restored_owner_count=10` and a clean PostgreSQL shutdown. Evidence: `.harness/evidence/local-pass.txt`, `petclinic-backup-manual.log`, `petclinic-restore-manual.log`.
+- 2026-12-07: Fixed two latent local/backup defects found by the gate: rest-server rejected the Apache `$apr1$` entry, and restic had no writable cache or temp directory under the read-only root. htpasswd is now bcrypt and both paths live under `/work`.
 
 ## Remaining Work
 
@@ -359,7 +367,7 @@ teardown: bash scripts/local-down.sh
 - [ ] Create protected GitLab environments, variables, registry, runner tags, and branch approvals.
 - [ ] Seal environment credentials with the actual cluster certificates and escrow both Sealed Secrets private keys.
 - [ ] Create DNS records and firewall/NAT rules, then verify cert-manager staging and production issuance.
-- [ ] Run the full local k3d harness on a host with Docker, k3d, kubectl, Helm, and Trivy installed.
+- [x] Run the full local k3d harness on a host with Docker, k3d, kubectl, Helm, and Trivy installed.
 - [ ] Execute live backup, full restore, application rollback, and recovery-time measurements for ISC-57 through ISC-62.
 - [ ] Prove the off-site snapshot identity and a restore path before calling Proxmox-host loss recoverable.
 - [ ] Capture the 24+ screenshot groups and publish the evidence index after live acceptance.

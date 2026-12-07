@@ -9,7 +9,7 @@
 | API/page smoke | Spring Boot random-port tests | Maven verification |
 | Static repository contract | `scripts/validate.sh` and `scripts/check-isc.sh` | Local and CI |
 | Kubernetes rendering | Kustomize, kubeconform, kube-linter | Local and CI |
-| Local end-to-end | k3d plus `scripts/local-up.sh` | Operator workstation |
+| Local end-to-end | k3d, Cilium, plus `scripts/local-up.sh` | Operator workstation |
 | Live deployment | Rollout status, node readiness, HTTPS actuator health | GitLab verify jobs |
 | Platform automation | Ansible syntax, lint, idempotent site run, controller/Proxmox/WireGuard playbooks | Controller and CI |
 | Public edge | HAProxy config check plus HTTPS hostname and SNI routing | Controller and live clients |
@@ -55,7 +55,7 @@ bash scripts/local-up.sh
 bash scripts/local-ready.sh
 ```
 
-Success means the local image is deployed on a three-node k3d cluster, application and database rollouts are complete, `/actuator/health` returns `UP`, and the PetClinic home page renders. Evidence remains in `.harness/evidence/`.
+Success means the local image is deployed on a three-node k3d cluster with Cilium, application and database rollouts are complete, `/actuator/health` returns `UP`, the PetClinic home page renders, and a fresh backup plus full restore Job completes. Evidence remains in `.harness/evidence/`.
 
 ## Platform and live evidence
 

@@ -68,7 +68,7 @@ ansible-playbook -i ansible/inventories/generated/inventory.yml \
   ansible/playbooks/site.yml
 ```
 
-The play hardens nodes, configures firewall rules, installs the k3s server and agents, installs ingress-nginx, cert-manager, Sealed Secrets, kube-prometheus-stack, Pushgateway, ServiceMonitors, and alerts.
+The play hardens nodes, configures firewall rules, installs the k3s server and agents with flannel and kube-router disabled, installs pinned Cilium, waits for every node to become Ready, then installs ingress-nginx, cert-manager, Sealed Secrets, kube-prometheus-stack, Pushgateway, ServiceMonitors, and alerts.
 
 ## 7. Seal credentials
 

@@ -51,10 +51,11 @@ kubectl create secret generic petclinic-restic \
   "${restic_args[@]}" \
   --dry-run=client --output=yaml >"${tmp_dir}/restic.yaml"
 
-htpasswd="$(openssl passwd -apr1 "${PETCLINIC_RESTIC_HTTP_PASSWORD}")"
+htpasswd_entry="$(bash "${repo_root}/scripts/htpasswd-bcrypt.sh" \
+  "${PETCLINIC_RESTIC_HTTP_USER}" "${PETCLINIC_RESTIC_HTTP_PASSWORD}")"
 kubectl create secret generic petclinic-restic-http \
   --namespace petclinic \
-  --from-literal="htpasswd=${PETCLINIC_RESTIC_HTTP_USER}:${htpasswd}" \
+  --from-literal="htpasswd=${htpasswd_entry}" \
   --dry-run=client --output=yaml >"${tmp_dir}/restic-http.yaml"
 
 kubectl create secret docker-registry gitlab-registry \

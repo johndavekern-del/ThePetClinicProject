@@ -7,11 +7,11 @@ The `petclinic-backup` CronJob runs at 02:30 UTC with `concurrencyPolicy: Forbid
 1. `pg_dump --format=custom` writes `/work/petclinic.dump`.
 2. The script fails if the dump is empty.
 3. restic initializes the repository when absent.
-4. restic uploads the dump through the authenticated rest-server.
+4. restic uploads the dump through the authenticated rest-server; its cache and temporary packs use the writable `/work` emptyDir because the container root is read-only.
 5. retention keeps 7 daily, 4 weekly, and 6 monthly snapshots with prune.
 6. Pushgateway receives `petclinic_backup_last_success_timestamp_seconds`.
 
-rest-server stores data on a local-path PVC on the backup node. The bucket is encrypted client-side by restic. The HTTP password and restic password are separate secrets.
+rest-server stores data on a local-path PVC on the backup node. The bucket is encrypted client-side by restic. The HTTP password and restic password are separate secrets, and the HTTP entry is a bcrypt htpasswd line because rest-server rejects Apache `$apr1$` entries.
 
 ## Off-site encrypted copy
 

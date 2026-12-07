@@ -78,6 +78,10 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: app
+      ports:
+        - protocol: TCP
+          port: 5432
+    - from:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: backup-job

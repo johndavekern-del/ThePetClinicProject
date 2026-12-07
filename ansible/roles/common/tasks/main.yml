@@ -143,7 +143,26 @@
     port: "{{ pet_clinic_vxlan_port }}"
     proto: udp
     from_ip: "{{ hostvars[item].ansible_host }}/32"
-    comment: k3s VXLAN node-to-node traffic
+    comment: Cilium VXLAN node-to-node traffic
+  loop: "{{ groups['k3s_server'] | default([]) + groups['k3s_agent'] | default([]) }}"
+  when: item != inventory_hostname
+
+- name: Permit Cilium health probes between cluster nodes
+  community.general.ufw:
+    rule: allow
+    port: "{{ pet_clinic_cilium_health_port }}"
+    proto: tcp
+    from_ip: "{{ hostvars[item].ansible_host }}/32"
+    comment: Cilium node health probes
+  loop: "{{ groups['k3s_server'] | default([]) + groups['k3s_agent'] | default([]) }}"
+  when: item != inventory_hostname
+
+- name: Permit ICMP between cluster nodes for Cilium health checks
+  community.general.ufw:
+    rule: allow
+    proto: icmp
+    from_ip: "{{ hostvars[item].ansible_host }}/32"
+    comment: Cilium node health checks
   loop: "{{ groups['k3s_server'] | default([]) + groups['k3s_agent'] | default([]) }}"
   when: item != inventory_hostname
 

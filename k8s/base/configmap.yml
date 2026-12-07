@@ -24,6 +24,9 @@ data:
   backup.sh: |
     #!/usr/bin/env bash
     set -euo pipefail
+    export RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-/work/restic-cache}"
+    export TMPDIR="${TMPDIR:-/work/tmp}"
+    mkdir -p "${RESTIC_CACHE_DIR}" "${TMPDIR}"
     dump=/work/petclinic.dump
     rm -f "$dump"
     pg_dump --format=custom --file="$dump"
@@ -57,6 +60,9 @@ data:
   restore-verify.sh: |
     #!/usr/bin/env bash
     set -euo pipefail
+    export RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-/work/restic-cache}"
+    export TMPDIR="${TMPDIR:-/work/tmp}"
+    mkdir -p "${RESTIC_CACHE_DIR}" "${TMPDIR}"
     work=/work/restore
     pgdata=/work/pgdata
     rm -rf "$work" "$pgdata"
@@ -72,6 +78,7 @@ data:
     owners="$(psql --host=/work --username=postgres --dbname=petclinic_restore \
       --tuples-only --no-align --command='SELECT count(*) FROM owners')"
     test "${owners}" -ge 1
+    printf 'restored_owner_count=%s\n' "${owners}"
     pg_ctl --pgdata="$pgdata" --wait stop
     printf 'petclinic_restore_last_success_timestamp_seconds %s\n' "$(date +%s)" \
       | curl --fail --silent --show-error --data-binary @- \

@@ -425,5 +425,17 @@ case "${isc}" in
     grep_file .gitlab-ci.yml 'stage: bootstrap-prod'
     pass "runner routing and bootstrap ordering exist"
     ;;
+  ISC-70)
+    grep_file ansible/roles/k3s_server/templates/config.yml.j2 'flannel-backend: none'
+    grep_file ansible/roles/k3s_server/templates/config.yml.j2 'disable-network-policy: true'
+    grep_file k3d/petclinic-dev.yaml '--flannel-backend=none'
+    grep_file k3d/petclinic-dev.yaml '--disable-network-policy'
+    grep_file ansible/roles/k3s_addons/tasks/main.yml 'chart_ref: cilium/cilium'
+    grep_file ansible/roles/k3s_addons/tasks/main.yml 'daemonset/cilium'
+    grep_file k8s/cilium/values.yml 'kubeProxyReplacement: false'
+    grep_file k8s/cilium/values.yml 'clusterPoolIPv4PodCIDRList'
+    grep_file scripts/local-up.sh 'helm upgrade --install cilium'
+    pass "Cilium CNI and policy engine replace flannel and kube-router"
+    ;;
   *) fail "unknown criterion" ;;
 esac

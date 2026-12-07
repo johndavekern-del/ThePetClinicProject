@@ -2,7 +2,7 @@
 
 ## Design intent
 
-Pet Clinic V1 uses Kubernetes as the only workload deployment mechanism. Docker builds and scans images, runs the dedicated GitLab runners, and provides the local k3d cluster. The six workload VMs run k3s with containerd.
+Pet Clinic V1 uses Kubernetes as the only workload deployment mechanism. Docker builds and scans images, runs the dedicated GitLab runners, and provides the local k3d cluster. The six workload VMs run k3s with containerd. Cilium supplies pod networking and enforces NetworkPolicies; k3s's flannel and embedded kube-router policy controller are disabled because kube-router does not reliably program pods created after its initial policy sync.
 
 The live showcase separates control from virtualization. An Ubuntu VPS runs Terraform, Ansible, the `infra` GitLab runner, HAProxy, WireGuard, and the encrypted off-site restic service. A separate Proxmox VPS hosts VM101 and the six environment VMs. Proxmox management, PostgreSQL, rest-server, Prometheus, and Alertmanager are reachable only through the private path.
 
@@ -53,7 +53,7 @@ GitLab routes jobs by tag. VM101's Docker runner executes builds, Maven/Testcont
 - Only the Ubuntu edge exposes public 80 and 443.
 - HAProxy forwards only known application and Grafana hostnames and rejects unknown HTTP hosts and TLS SNI values.
 - PostgreSQL and rest-server remain ClusterIP-only.
-- NetworkPolicies deny all traffic by default and admit only required flows.
+- Cilium enforces default-deny NetworkPolicies and admits only the required application, database, backup, and monitoring flows.
 - Grafana uses a sealed administrator secret and a CIDR allowlist.
 - Proxmox API access and SSH are restricted to the administrator network and WireGuard path.
 - Development and production forward traffic are explicitly separated on the Proxmox host.

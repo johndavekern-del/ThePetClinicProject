@@ -1,4 +1,5 @@
 ---
+pet_clinic_cilium_chart_version: 1.20.5
 pet_clinic_ingress_nginx_chart_version: 4.12.1
 pet_clinic_cert_manager_chart_version: v1.17.1
 pet_clinic_sealed_secrets_version: v2.16.2

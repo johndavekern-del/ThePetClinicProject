@@ -7,6 +7,16 @@ cd "${repo_root}"
 kubectl -n petclinic rollout status deployment/petclinic --timeout=600s
 kubectl -n petclinic rollout status statefulset/postgres --timeout=600s
 kubectl -n petclinic rollout status deployment/rest-server --timeout=300s
+kubectl -n monitoring rollout status deployment/pushgateway --timeout=300s
+
+if [ -f .harness/port-forward.pid ]; then
+  kill "$(cat .harness/port-forward.pid)" 2>/dev/null || true
+  rm -f .harness/port-forward.pid
+fi
+mkdir -p .harness/evidence
+kubectl -n petclinic port-forward service/petclinic 8080:80 >.harness/evidence/port-forward.log 2>&1 &
+echo "$!" >.harness/port-forward.pid
+sleep 2
 
 for attempt in $(seq 1 60); do
   if curl --fail --silent --show-error "http://localhost:8080/actuator/health" >.harness/evidence/health.json; then
