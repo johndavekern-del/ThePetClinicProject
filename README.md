@@ -118,6 +118,7 @@ bash scripts/validate.sh
 bash scripts/check-isc.sh ISC-56
 bash scripts/check-isc.sh ISC-63
 bash scripts/check-isc.sh ISC-69
+bash scripts/check-isc.sh ISC-70
 terraform -chdir=terraform/environments/dev validate
 kubectl kustomize k8s/overlays/prod
 ```

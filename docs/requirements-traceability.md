@@ -30,7 +30,7 @@
 | F9 Backup/restore | ISC-47 to ISC-50 | CronJobs, restore script, runbooks |
 | F10 Local/docs | ISC-51 to ISC-56 | Local harness and static checks |
 | F11 Live acceptance | ISC-57 to ISC-62 | Live cluster, HTTPS, restore, rollback |
-| F12 Two-VPS showcase | ISC-63 to ISC-69 | Controller, Proxmox, WireGuard, edge, off-site copy, evidence, runner routing |
+| F12 Two-VPS showcase | ISC-63 to ISC-70 | Controller, Proxmox, WireGuard, edge, off-site copy, evidence, runner routing, Cilium policy |
 
 ## Open live evidence
 

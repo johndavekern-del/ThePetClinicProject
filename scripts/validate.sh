@@ -57,6 +57,8 @@ fi
 # Plaintext secret indicators. Placeholder values and documentation examples are excluded.
 if grep -RInE '(password|token|secret|passwd)[[:space:]]*[:=][[:space:]]*[^ <{][^ ]{7,}' \
   --exclude-dir=app --exclude-dir=.git --exclude-dir=.terraform \
+  --exclude-dir=.harness --exclude-dir=.tools --exclude-dir=dist \
+  --exclude-dir=.idea --exclude-dir=.vscode \
   --exclude='*.md' --exclude='*.example' --exclude='.env*' . 2>/dev/null \
   | grep -vE 'REPLACE|placeholder|POSTGRES_PASS|secretKeyRef|valueFrom|petclinic-restic|admin-password|passwordKey|tls|registry|passwordFile|PASSWORD_FILE|\$\{|\$\(|var\.' \
   | grep -q .; then
@@ -64,7 +66,7 @@ if grep -RInE '(password|token|secret|passwd)[[:space:]]*[:=][[:space:]]*[^ <{][
 fi
 
 # Every criterion row points at the real check runner.
-for id in $(seq 1 69); do
+for id in $(seq 1 70); do
   grep -q "ISC-${id}" ISA.md || fail "ISA is missing ISC-${id}"
 done
 grep -q 'bash scripts/check-isc.sh ISC-1' ISA.md || fail "ISA test strategy is not wired"

@@ -65,6 +65,7 @@ Validate the platform playbooks without touching a live system:
 bash scripts/validate.sh
 bash scripts/check-isc.sh ISC-63
 bash scripts/check-isc.sh ISC-69
+bash scripts/check-isc.sh ISC-70
 ```
 
 After a live cluster exists, collect redacted operational evidence:
